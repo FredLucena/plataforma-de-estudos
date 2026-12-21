@@ -106,6 +106,13 @@ td.vazio{text-align:center;color:var(--suave);padding:28px}
 .passos{margin:0;padding-left:20px;color:var(--suave)}
 .passos li{margin:4px 0}
 .carregando{color:var(--suave);padding:30px 0}
+.exportar{position:relative}
+.exportar summary{list-style:none}
+.exportar summary::-webkit-details-marker{display:none}
+.exportar .menu-exp{position:absolute;right:0;top:calc(100% + 6px);background:var(--card);border:1px solid var(--linha);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:6px;z-index:30;min-width:200px}
+.menu-exp button{display:block;width:100%;text-align:left;background:none;border:0;padding:8px 10px;border-radius:6px;cursor:pointer;color:var(--texto)}
+.menu-exp button:hover{background:var(--hover)}
+.menu-exp small{color:var(--suave)}
 .opcoes-ed{display:flex;flex-direction:column;gap:8px}
 .opcao-ed{display:grid;grid-template-columns:auto 28px 1fr;gap:8px;align-items:center}
 .opcao-ed .letra{font-weight:700;color:var(--titulo);text-align:center}
@@ -408,7 +415,7 @@ async function crud(cfg){
   const campos = cfg.campos ? await cfg.campos() : [];
   C().innerHTML = `
     <div class="cab"><div><h2>${cfg.titulo}</h2><p>${cfg.sub}</p></div>
-      <div class="cab-acoes">${cfg.botoesExtras||''}<button class="btn" data-a="novo">+ ${cfg.novo}</button></div></div>
+      <div class="cab-acoes">${BOTAO_EXPORTAR}${cfg.botoesExtras||''}<button class="btn" data-a="novo">+ ${cfg.novo}</button></div></div>
     <div class="card">
       <div class="barra"><input class="busca" id="busca" placeholder="Buscar…"><span style="color:var(--suave);font-size:13.5px">${linhas.length} registro(s)</span></div>
       ${tabela(cfg.colunas, linhas, (r,i) => (cfg.abrir ? btnAbrir(i, cfg.abrirTexto) : '') + btnEd(i) + btnEx(i), cfg.vazio)}
@@ -478,7 +485,7 @@ function vDisciplinas(){
     rotulo: r => r.descricao, vazio:'Nenhuma disciplina cadastrada.',
     consulta: () => sb.from('ac_disciplina').select('cd_disciplina,descricao,ch,ac_disciplina_grade(count),ac_turma_disciplina(count)').order('descricao'),
     colunas:[
-      {h:'Código', f:r=>`<span class="mono">${esc(r.cd_disciplina)}</span>` + (CODIGO_DISC.test(r.cd_disciplina) ? '' : ' <span class="tag rp">ajustar</span>')},
+      {h:'Código', f:r=>`<span class="mono">${esc(r.cd_disciplina)}</span>` + (CODIGO_DISC.test(r.cd_disciplina) ? '' : ' <span class="tag rp" data-noexp>ajustar</span>')},
       {h:'Descrição', f:r=>esc(r.descricao)},
       {h:'CH', f:r=>r.ch+' h', cls:'num'}, {h:'Em grades', f:r=>cnt(r.ac_disciplina_grade), cls:'num'},
       {h:'Ofertas', f:r=>cnt(r.ac_turma_disciplina), cls:'num'}],
@@ -536,7 +543,7 @@ async function vGrade(id){
       atual = grupo;
       const doGrupo = naGrade.filter(x => (x.periodo ?? 'sem') === grupo);
       const chG = doGrupo.reduce((s,x) => s + x.ch, 0);
-      linhas += `<tr class="grupo-per"><td colspan="4">${grupo === 'sem'
+      linhas += `<tr class="grupo-per" data-rotulo="${grupo === 'sem' ? 'Sem período' : grupo + 'º período'}"><td colspan="4">${grupo === 'sem'
         ? '<span class="tag rp">Sem período definido</span>'
         : `<b>${grupo}º período</b>`}<span class="sub-per">${doGrupo.length} disciplina(s) · ${chG} h</span></td></tr>`;
     }
@@ -548,11 +555,12 @@ async function vGrade(id){
   C().innerHTML = `
     <a class="voltar" href="#grades">← Grades curriculares</a>
     <div class="cab"><div><h2>Grade ${g.id_grade} · ${esc(g.ac_curso.descricao)}</h2>
-      <p>${dataBR(g.data)} · ${nPer} períodos · ${naGrade.length} disciplinas · ${ch} h</p></div></div>
+      <p>${dataBR(g.data)} · ${nPer} períodos · ${naGrade.length} disciplinas · ${ch} h</p></div>
+      <div class="cab-acoes">${BOTAO_EXPORTAR}</div></div>
     ${semPeriodo ? `<div class="aviso erro" style="margin:0 0 16px">${semPeriodo} disciplina(s) ainda sem período. Escolha o período na lista ao lado de cada uma.</div>` : ''}
     <div class="dois">
       <div class="card"><div class="card-cab"><h3>Disciplinas da grade</h3></div>
-        <table><thead><tr><th>Código</th><th>Disciplina</th><th class="num">CH</th><th></th></tr></thead>
+        <table data-grupo="Período"><thead><tr><th>Código</th><th>Disciplina</th><th class="num">CH</th><th></th></tr></thead>
         <tbody>${linhas || '<tr><td colspan="4" class="vazio">Nenhuma disciplina nesta grade ainda.</td></tr>'}</tbody></table>
       </div>
       <div class="card"><div class="card-cab"><h3>Adicionar à grade</h3><button class="btn peq" data-a="adicionar">Adicionar</button></div>
@@ -618,7 +626,8 @@ async function vTurma(id){
 
   C().innerHTML = `
     <a class="voltar" href="#turmas">← Turmas</a>
-    <div class="cab"><div><h2>${esc(t.descricao)}</h2><p>${TURNOS[t.turno]||''} · semestre ${esc(t.semestre)} · ${ofertas.length} disciplina(s) ofertada(s)</p></div></div>
+    <div class="cab"><div><h2>${esc(t.descricao)}</h2><p>${TURNOS[t.turno]||''} · semestre ${esc(t.semestre)} · ${ofertas.length} disciplina(s) ofertada(s)</p></div>
+      <div class="cab-acoes">${BOTAO_EXPORTAR}</div></div>
     <div class="card">
       <div class="card-cab"><h3>Disciplinas ofertadas</h3></div>
       <form class="barra" id="f-oferta">
@@ -759,8 +768,8 @@ async function vMatriculas(id){
   html += `
     <div class="cab" style="margin-top:6px"><div><h2 style="font-size:21px">${esc(atual.ac_disciplina.descricao)}</h2>
       <p>${esc(atual.ac_turma.descricao)} · ${TURNOS[atual.ac_turma.turno]||''} · ${esc(atual.ac_turma.semestre)}</p></div>
-      <div class="vagas" style="min-width:280px"><span><b>${mats.length}</b> de ${atual.vagas} vagas</span>
-        <div class="trilho"><div class="ench ${restantes<=0?'cheio':''}" style="width:${pct}%"></div></div></div></div>
+      <div class="cab-acoes" style="align-items:center;gap:16px"><div class="vagas" style="min-width:260px"><span><b>${mats.length}</b> de ${atual.vagas} vagas</span>
+        <div class="trilho"><div class="ench ${restantes<=0?'cheio':''}" style="width:${pct}%"></div></div></div>${BOTAO_EXPORTAR}</div></div>
     <div class="dois">
       <div class="card"><div class="card-cab"><h3>Alunos matriculados</h3></div>
         ${tabela([
@@ -864,7 +873,7 @@ async function vQuestoes(){
   const linhas = await q(sb.from('ac_questao').select(SELECT_QUESTAO).order('id_questao', {ascending:false}));
   C().innerHTML = `
     <div class="cab"><div><h2>Banco de questões</h2><p>Questões de múltipla escolha com 5 opções (A a E), reutilizáveis em várias avaliações</p></div>
-      <div class="cab-acoes"><button class="btn" data-a="novo">+ Nova questão</button></div></div>
+      <div class="cab-acoes">${BOTAO_EXPORTAR}<button class="btn" data-a="novo">+ Nova questão</button></div></div>
     <div class="card">
       <div class="barra"><input class="busca" id="busca" placeholder="Buscar no enunciado…"><span style="color:var(--suave);font-size:13.5px">${linhas.length} questão(ões)</span></div>
       ${tabela([
@@ -874,6 +883,14 @@ async function vQuestoes(){
         linhas, (r,i) => btnEd(i) + btnEx(i), 'Nenhuma questão cadastrada.')}
     </div>`;
   ligarBusca($('#busca'), '#conteudo tbody tr');
+  fonteExport = () => {
+    const trs = [...C().querySelectorAll('tbody tr')];
+    return {
+      cabecalho: ['Nº', 'Enunciado', 'A', 'B', 'C', 'D', 'E', 'Resposta', 'Em avaliações'],
+      linhas: linhas.filter((_, i) => trs[i] && !trs[i].hidden).map(r => [r.id_questao, r.descricao,
+        ...LETRAS.split('').map(l => (r.ac_opcao.find(o => o.opcao === l) || {}).descricao || ''), r.resposta, cnt(r.ac_avaliacao_questao)])
+    };
+  };
   bind(C(), {
     novo: () => abrirQuestao(null, () => { toast('Questão cadastrada.'); navegar(); }),
     editar: i => abrirQuestao(linhas[i], () => { toast('Questão atualizada.'); navegar(); }),
@@ -926,7 +943,7 @@ async function vAvaliacao(id){
   C().innerHTML = `
     <a class="voltar" href="#avaliacoes">← Avaliações</a>
     <div class="cab"><div><h2>${esc(a.descricao)}</h2><p><span class="mono">${esc(a.disciplina_cd_disciplina)}</span> ${esc(a.ac_disciplina.descricao)} · ${a.ciclo}º ciclo · ${qs.length} questão(ões)</p></div>
-      <div class="cab-acoes"><button class="btn" data-a="nova">+ Nova questão nesta avaliação</button></div></div>
+      <div class="cab-acoes">${BOTAO_EXPORTAR}<button class="btn" data-a="nova">+ Nova questão nesta avaliação</button></div></div>
     <div class="dois">
       <div class="card"><div class="card-cab"><h3>Questões da avaliação</h3></div>
         ${qs.length ? qs.map((x, i) => `<div class="questao-item">
@@ -943,6 +960,11 @@ async function vAvaliacao(id){
       </div>
     </div>`;
   ligarChecklist('chk-q');
+  fonteExport = () => ({
+    cabecalho: ['Nº', 'Enunciado', 'A', 'B', 'C', 'D', 'E', 'Resposta'],
+    linhas: qs.map((x, i) => [i + 1, x.descricao,
+      ...LETRAS.split('').map(l => (x.ac_opcao.find(o => o.opcao === l) || {}).descricao || ''), x.resposta])
+  });
   const vincular = idsQ => q(sb.from('ac_avaliacao_questao').insert(idsQ.map(v => ({avaliacao_id_avaliacao:Number(id), questao_id_questao:Number(v)}))));
   bind(C(), {
     nova: () => abrirQuestao(null, async novoId => {
@@ -964,6 +986,143 @@ async function vAvaliacao(id){
 }
 
 /* =========================================================
+   Exportar: PDF, XLSX e CSV
+   ========================================================= */
+const BOTAO_EXPORTAR = `<details class="exportar"><summary class="btn sec">Exportar ▾</summary><div class="menu-exp">
+  <button type="button" data-fmt="pdf">PDF <small>· para imprimir</small></button>
+  <button type="button" data-fmt="xlsx">XLSX <small>· planilha Excel</small></button>
+  <button type="button" data-fmt="csv">CSV <small>· texto separado por ;</small></button></div></details>`;
+const LIBS = {
+  xlsx:    'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
+  jspdf:   'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js',
+  autotab: 'https://cdn.jsdelivr.net/npm/jspdf-autotable@5.0.9/dist/jspdf.plugin.autotable.min.js'
+};
+let fonteExport = null;          // a tela pode definir os dados; senão, lê a tabela da tela
+const carregadas = {};
+function carregar(url){
+  if (!carregadas[url]) carregadas[url] = new Promise((ok, falha) => {
+    const sc = document.createElement('script');
+    sc.src = url; sc.onload = ok;
+    sc.onerror = () => { delete carregadas[url]; falha(new Error('sem conexão para carregar o gerador do arquivo')); };
+    document.head.appendChild(sc);
+  });
+  return carregadas[url];
+}
+
+function valorCelula(td){
+  const sel = td.querySelector('select');
+  let t;
+  if (sel) t = sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : '';
+  else { const cp = td.cloneNode(true); cp.querySelectorAll('[data-noexp]').forEach(x => x.remove()); t = cp.textContent; }
+  t = t.replace(/\s+/g, ' ').trim();
+  if (td.classList.contains('num')) {
+    const m = t.match(/^(\d+(?:[.,]\d+)?)(?: h)?$/);
+    if (m) return Number(m[1].replace(',', '.'));
+  }
+  return t === '—' ? '' : t;
+}
+
+function dadosDaTabela(){
+  const t = C().querySelector('table');
+  if (!t) return null;
+  const ths = [...t.querySelectorAll('thead th')];
+  const usar = ths.map(th => th.textContent.trim() !== '');        // ignora a coluna de ações
+  const grupoNome = t.dataset.grupo;
+  const cab = ths.filter((_, i) => usar[i]).map(th => th.textContent.trim());
+  const linhas = [];
+  let grupo = '';
+  t.querySelectorAll('tbody tr').forEach(tr => {
+    if (tr.hidden || tr.querySelector('.vazio')) return;
+    if (tr.classList.contains('grupo-per')) { grupo = tr.dataset.rotulo || tr.textContent.trim(); return; }
+    const vals = [...tr.children].filter((_, i) => usar[i]).map(valorCelula);
+    linhas.push(grupoNome ? [grupo, ...vals] : vals);
+  });
+  return {cabecalho: grupoNome ? [grupoNome, ...cab] : cab, linhas};
+}
+
+function nomeArquivo(titulo){
+  const base = titulo.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
+  return (base || 'exportacao') + '_' + hoje();
+}
+function baixar(blob, nome){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = nome;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+function gerarCSV(d, nome){
+  const cel = v => { v = String(v ?? ''); return /[;"\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const txt = [d.cabecalho, ...d.linhas].map(l => l.map(cel).join(';')).join('\r\n');
+  baixar(new Blob(['\ufeff' + txt], {type:'text/csv;charset=utf-8'}), nome + '.csv');
+}
+
+async function gerarXLSX(d, nome, titulo){
+  await carregar(LIBS.xlsx);
+  const ws = XLSX.utils.aoa_to_sheet([d.cabecalho, ...d.linhas]);
+  ws['!cols'] = d.cabecalho.map((h, c) => ({wch: Math.min(60, Math.max(String(h).length,
+    ...d.linhas.map(l => String(l[c] ?? '').length)) + 2)}));
+  ws['!autofilter'] = {ref: XLSX.utils.encode_range({s:{r:0,c:0}, e:{r:d.linhas.length, c:d.cabecalho.length-1}})};
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, (titulo.replace(/[\[\]:*?\/\\]/g, ' ').slice(0, 31).trim()) || 'Dados');
+  XLSX.writeFile(wb, nome + '.xlsx');
+}
+
+async function gerarPDF(d, nome, titulo, sub){
+  await carregar(LIBS.jspdf);
+  await carregar(LIBS.autotab);
+  const {jsPDF} = window.jspdf;
+  const doc = new jsPDF({orientation: d.cabecalho.length > 5 ? 'landscape' : 'portrait', unit:'mm', format:'a4'});
+  const larg = doc.internal.pageSize.getWidth(), alt = doc.internal.pageSize.getHeight();
+  const agora = new Date().toLocaleString('pt-BR', {dateStyle:'short', timeStyle:'short'});
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(30, 58, 95);
+  doc.text(titulo, 14, 17);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(103, 113, 132);
+  let y = 23;
+  if (sub) { doc.text(doc.splitTextToSize(sub, larg - 28), 14, y); y += 5; }
+  doc.text(`${d.linhas.length} registro(s) · gerado em ${agora}`, 14, y);
+  const numericas = {};
+  d.cabecalho.forEach((_, c) => { const v = d.linhas.map(l => l[c]).filter(x => x !== '' && x != null);
+    if (v.length && v.every(x => typeof x === 'number')) numericas[c] = {halign:'right'}; });
+  const opcoes = {
+    startY: y + 5, head: [d.cabecalho], body: d.linhas.map(l => l.map(v => String(v ?? ''))),
+    styles: {fontSize: 9, cellPadding: 2, overflow: 'linebreak', textColor: [31, 38, 51]},
+    headStyles: {fillColor: [30, 58, 95], textColor: 255, fontStyle: 'bold'},
+    alternateRowStyles: {fillColor: [247, 245, 239]},
+    columnStyles: numericas, margin: {left: 14, right: 14, bottom: 16}
+  };
+  if (typeof window.autoTable === 'function') window.autoTable(doc, opcoes); else doc.autoTable(opcoes);
+  const total = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= total; i++) {
+    doc.setPage(i); doc.setFontSize(8); doc.setTextColor(140);
+    doc.text('Sistema Acadêmico · Prof. Fred Lucena', 14, alt - 8);
+    doc.text(`Página ${i} de ${total}`, larg - 14, alt - 8, {align: 'right'});
+  }
+  doc.save(nome + '.pdf');
+}
+
+async function exportar(fmt){
+  const d = fonteExport ? fonteExport() : dadosDaTabela();
+  if (!d || !d.linhas.length) return toast('Não há registros para exportar nesta tela.', 'erro');
+  const titulo = [...C().querySelectorAll('.cab h2')].map(h => h.textContent.trim()).join(' — ');
+  const ps = C().querySelectorAll('.cab p');
+  const sub = ps.length ? ps[ps.length - 1].textContent.replace(/\s+/g, ' ').trim() : '';
+  const nome = nomeArquivo(titulo);
+  toast('Gerando ' + fmt.toUpperCase() + '…');
+  try {
+    if (fmt === 'csv') gerarCSV(d, nome);
+    else if (fmt === 'xlsx') await gerarXLSX(d, nome, titulo);
+    else await gerarPDF(d, nome, titulo, sub);
+  } catch (e) { toast('Não foi possível gerar o arquivo: ' + e.message, 'erro'); }
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('.menu-exp [data-fmt]');
+  document.querySelectorAll('details.exportar[open]').forEach(dt => { if (b || !dt.contains(e.target)) dt.open = false; });
+  if (b) exportar(b.dataset.fmt);
+});
+
+/* =========================================================
    Navegação
    ========================================================= */
 const ROTAS = {inicio:vInicio, cursos:vCursos, disciplinas:vDisciplinas, grades:vGrades, grade:vGrade,
@@ -977,6 +1136,7 @@ async function navegar(){
   const fn = ROTAS[rota] || vInicio;
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('ativo', a.dataset.r === (MENU[rota] || (ROTAS[rota] ? rota : 'inicio'))));
   if (!C().innerHTML) C().innerHTML = '<div class="carregando">Carregando…</div>';
+  fonteExport = null;
   try { await fn(id); }
   catch (e) { C().innerHTML = `<div class="card card-corpo" style="color:var(--vermelho)">${esc(erroMsg(e))}</div>`; }
 }
