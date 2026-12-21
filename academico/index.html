@@ -40,7 +40,7 @@ a{color:var(--link)}
 
 /* ---------- Layout ---------- */
 #app{display:grid;grid-template-columns:232px 1fr;min-height:100%}
-nav{background:var(--nav-bg);color:#dfe7f2;display:flex;flex-direction:column;padding:20px 12px;position:sticky;top:0;height:100vh}
+nav{background:var(--nav-bg);color:#dfe7f2;display:flex;flex-direction:column;padding:20px 12px;position:sticky;top:0;height:100vh;overflow-y:auto}
 nav .marca{font-family:Georgia,serif;font-size:19px;color:#fff;padding:4px 10px 18px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:12px}
 nav .marca small{display:block;font-family:system-ui,sans-serif;font-size:12px;color:#a9b8cc;margin-top:2px}
 nav a{display:flex;align-items:center;gap:10px;color:#dfe7f2;text-decoration:none;padding:9px 12px;border-radius:8px;margin:1px 0}
@@ -106,6 +106,16 @@ td.vazio{text-align:center;color:var(--suave);padding:28px}
 .passos{margin:0;padding-left:20px;color:var(--suave)}
 .passos li{margin:4px 0}
 .carregando{color:var(--suave);padding:30px 0}
+.opcoes-ed{display:flex;flex-direction:column;gap:8px}
+.opcao-ed{display:grid;grid-template-columns:auto 28px 1fr auto;gap:8px;align-items:center}
+.opcao-ed .letra{font-weight:700;color:var(--titulo);text-align:center}
+.opcao-ed input[type=radio]{width:18px;height:18px;accent-color:var(--verde)}
+.questao-item{padding:14px 18px;border-bottom:1px solid var(--linha-suave);display:grid;grid-template-columns:32px 1fr auto;gap:10px}
+.questao-item:last-child{border-bottom:0}
+.questao-item .num-q{font-family:Georgia,serif;font-weight:700;color:var(--titulo);font-size:17px}
+.questao-item .enun{white-space:pre-wrap;margin-bottom:6px}
+.questao-item ol{margin:0;padding:0;list-style:none;font-size:14px;color:var(--suave)}
+.questao-item li.certa{color:var(--verde);font-weight:600}
 tr.grupo-per td{background:var(--cab-th);padding:8px 18px;font-size:13.5px}
 tr.grupo-per .sub-per{color:var(--suave);margin-left:10px}
 td.acoes select{padding:4px 6px;font-size:13px;margin-right:4px}
@@ -198,7 +208,7 @@ nav .rodape-nav .preferencias button{margin:0;flex:1;font-size:12.5px;padding:6p
 <!-- ================= APP ================= -->
 <div id="app" hidden>
   <nav>
-    <div class="marca">Sistema Acadêmico<small>Cadastros base</small></div>
+    <div class="marca">Sistema Acadêmico<small>Controle acadêmico</small></div>
     <a href="#inicio" data-r="inicio">Início</a>
     <div class="grupo">Estrutura</div>
     <a href="#cursos" data-r="cursos">Cursos</a>
@@ -208,6 +218,10 @@ nav .rodape-nav .preferencias button{margin:0;flex:1;font-size:12.5px;padding:6p
     <a href="#turmas" data-r="turmas">Turmas e ofertas</a>
     <a href="#alunos" data-r="alunos">Alunos</a>
     <a href="#matriculas" data-r="matriculas">Matrículas</a>
+    <div class="grupo">Avaliações</div>
+    <a href="#tipos" data-r="tipos">Tipos de avaliação</a>
+    <a href="#questoes" data-r="questoes">Banco de questões</a>
+    <a href="#avaliacoes" data-r="avaliacoes">Avaliações</a>
     <div class="rodape-nav"><span id="usuario-email"></span>
       <div class="preferencias"><button type="button" class="bt-tela" title="Tela inteira">⛶ Tela inteira</button><button type="button" class="bt-tema" title="Alternar modo escuro">☾ Escuro</button></div>
       <button id="sair">Sair</button></div>
@@ -791,11 +805,187 @@ function ligarSelOferta(){
 }
 
 /* =========================================================
+   Avaliações
+   ========================================================= */
+const cortar = (t, n) => { t = String(t ?? ''); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+const LETRAS = 'ABCDEFGHIJ';
+
+/* ---------- Tipos ---------- */
+function vTipos(){
+  return crud({
+    tabela:'ac_tipo', pk:'id_tipo', titulo:'Tipos de avaliação', sub:'Prova, trabalho, atividade, simulado…', novo:'Novo tipo',
+    rotulo: r => r.descricao, vazio:'Nenhum tipo cadastrado.',
+    consulta: () => sb.from('ac_tipo').select('id_tipo,descricao,ac_avaliacao(count)').order('descricao'),
+    colunas:[
+      {h:'Cód.', f:r=>r.id_tipo, cls:'num mono'}, {h:'Descrição', f:r=>esc(r.descricao)},
+      {h:'Avaliações', f:r=>cnt(r.ac_avaliacao), cls:'num'}],
+    campos: async () => [{nome:'descricao', rotulo:'Descrição', max:50, obr:true, ph:'Prova'}]
+  });
+}
+
+/* ---------- Editor de questão (modal) ---------- */
+function abrirQuestao(questao, aposSalvar){
+  const ops = questao ? [...questao.ac_opcao].sort((a,b) => a.opcao.localeCompare(b.opcao)).map(o => o.descricao)
+                      : ['', '', '', ''];
+  let correta = questao ? Math.max(0, [...questao.ac_opcao].sort((a,b)=>a.opcao.localeCompare(b.opcao)).findIndex(o => o.opcao === questao.resposta)) : -1;
+  const usos = questao ? cnt(questao.ac_avaliacao_questao) : 0;
+
+  const m = abrirModal(`<h3>${questao ? 'Editar questão ' + questao.id_questao : 'Nova questão'}</h3>
+    <form id="f-questao">
+      <div class="campo"><label>Enunciado</label>
+        <textarea name="enunciado" rows="4" maxlength="1000" required>${esc(questao ? questao.descricao : '')}</textarea></div>
+      <div class="campo"><label>Opções <span style="font-weight:400;color:var(--suave)">· marque a correta</span></label>
+        <div class="opcoes-ed" id="opcoes-ed"></div>
+        <button type="button" class="btn sec peq" id="add-opcao" style="margin-top:10px">+ Adicionar opção</button></div>
+      ${usos > 1 ? `<div class="ajuda">Esta questão está em ${usos} avaliações; a alteração vale para todas.</div>` : ''}
+      <div class="modal-acoes"><button type="button" class="btn sec" data-fechar>Cancelar</button><button class="btn">Salvar questão</button></div>
+    </form>`, true);
+
+  const lista = m.querySelector('#opcoes-ed');
+  const ler = () => lista.querySelectorAll('input[type=text]').forEach((inp, k) => ops[k] = inp.value);
+  function desenhar(){
+    lista.innerHTML = ops.map((t, k) => `<div class="opcao-ed">
+      <input type="radio" name="correta" value="${k}" ${k===correta?'checked':''} title="Resposta correta">
+      <span class="letra">${LETRAS[k]}</span>
+      <input type="text" maxlength="300" required value="${esc(t)}" placeholder="Texto da opção ${LETRAS[k]}">
+      <button type="button" class="ico perigo" data-rem="${k}" ${ops.length<=2?'disabled':''} title="Remover opção">✕</button></div>`).join('');
+    lista.querySelectorAll('input[type=radio]').forEach(r => r.onchange = () => correta = Number(r.value));
+    lista.querySelectorAll('[data-rem]').forEach(b => b.onclick = () => {
+      ler(); const k = Number(b.dataset.rem); ops.splice(k, 1);
+      if (correta === k) correta = -1; else if (correta > k) correta--;
+      desenhar();
+    });
+    m.querySelector('#add-opcao').disabled = ops.length >= 10;
+  }
+  desenhar();
+  m.querySelector('#add-opcao').onclick = () => { ler(); if (ops.length < 10) { ops.push(''); desenhar(); lista.querySelector('.opcao-ed:last-child input[type=text]').focus(); } };
+
+  const f = m.querySelector('form');
+  f.onsubmit = async e => {
+    e.preventDefault(); ler();
+    if (correta < 0) return toast('Marque qual opção é a resposta correta.', 'erro');
+    const b = f.querySelector('button:not([type])'); b.disabled = true;
+    try {
+      const id = await q(sb.rpc('ac_salvar_questao', {
+        p_id: questao ? questao.id_questao : null,
+        p_descricao: f.enunciado.value.trim(),
+        p_resposta: LETRAS[correta],
+        p_opcoes: ops.map((t, k) => ({opcao: LETRAS[k], descricao: t.trim()}))
+      }));
+      fecharModal();
+      await aposSalvar(id);
+    } catch (err) { toast(erroMsg(err), 'erro'); b.disabled = false; }
+  };
+}
+
+const SELECT_QUESTAO = 'id_questao,descricao,resposta,ac_opcao(opcao,descricao),ac_avaliacao_questao(count)';
+
+/* ---------- Banco de questões ---------- */
+async function vQuestoes(){
+  const linhas = await q(sb.from('ac_questao').select(SELECT_QUESTAO).order('id_questao', {ascending:false}));
+  C().innerHTML = `
+    <div class="cab"><div><h2>Banco de questões</h2><p>Questões de múltipla escolha, reutilizáveis em várias avaliações</p></div>
+      <div class="cab-acoes"><button class="btn" data-a="novo">+ Nova questão</button></div></div>
+    <div class="card">
+      <div class="barra"><input class="busca" id="busca" placeholder="Buscar no enunciado…"><span style="color:var(--suave);font-size:13.5px">${linhas.length} questão(ões)</span></div>
+      ${tabela([
+        {h:'Nº', f:r=>r.id_questao, cls:'num mono'}, {h:'Enunciado', f:r=>esc(cortar(r.descricao, 140))},
+        {h:'Opções', f:r=>r.ac_opcao.length, cls:'num'}, {h:'Resposta', f:r=>`<span class="tag ap">${esc(r.resposta)}</span>`},
+        {h:'Em avaliações', f:r=>cnt(r.ac_avaliacao_questao), cls:'num'}],
+        linhas, (r,i) => btnEd(i) + btnEx(i), 'Nenhuma questão cadastrada.')}
+    </div>`;
+  ligarBusca($('#busca'), '#conteudo tbody tr');
+  bind(C(), {
+    novo: () => abrirQuestao(null, () => { toast('Questão cadastrada.'); navegar(); }),
+    editar: i => abrirQuestao(linhas[i], () => { toast('Questão atualizada.'); navegar(); }),
+    excluir: i => {
+      if (cnt(linhas[i].ac_avaliacao_questao)) return toast('Esta questão está em uma ou mais avaliações. Retire-a das avaliações antes de excluir.', 'erro');
+      excluir(`Excluir a questão ${linhas[i].id_questao}?`,
+        () => q(sb.from('ac_questao').delete().eq('id_questao', linhas[i].id_questao)), 'Questão excluída.');
+    }
+  });
+}
+
+/* ---------- Avaliações ---------- */
+let cacheTipos = [];
+function vAvaliacoes(){
+  return crud({
+    tabela:'ac_avaliacao', pk:'id_avaliacao', titulo:'Avaliações', sub:'Avaliações montadas a partir do banco de questões', novo:'Nova avaliação',
+    rotulo: r => r.descricao, vazio:'Nenhuma avaliação cadastrada.',
+    consulta: () => sb.from('ac_avaliacao').select('id_avaliacao,descricao,tipo_id_tipo,ac_tipo(descricao),ac_avaliacao_questao(count)').order('id_avaliacao', {ascending:false}),
+    colunas:[
+      {h:'Nº', f:r=>r.id_avaliacao, cls:'num mono'}, {h:'Descrição', f:r=>esc(r.descricao)},
+      {h:'Tipo', f:r=>`<span class="tag">${esc(r.ac_tipo && r.ac_tipo.descricao)}</span>`},
+      {h:'Questões', f:r=>cnt(r.ac_avaliacao_questao), cls:'num'}],
+    campos: async () => {
+      cacheTipos = await q(sb.from('ac_tipo').select('id_tipo,descricao').order('descricao'));
+      return [
+        {nome:'descricao', rotulo:'Descrição', max:50, obr:true, ph:'P1 · Introdução a Banco de Dados'},
+        {nome:'tipo_id_tipo', rotulo:'Tipo', tipo:'select', obr:true, opcoes: cacheTipos.map(t => ({v:t.id_tipo, t:t.descricao}))}];
+    },
+    antesDeNovo: () => cacheTipos.length ? true : (toast('Cadastre um tipo de avaliação antes.', 'erro'), false),
+    abrir: r => location.hash = '#avaliacao/' + r.id_avaliacao, abrirTexto:'Questões'
+  });
+}
+
+async function vAvaliacao(id){
+  const a = await q(sb.from('ac_avaliacao').select('id_avaliacao,descricao,ac_tipo(descricao)').eq('id_avaliacao', id).maybeSingle());
+  if (!a) { C().innerHTML = '<a class="voltar" href="#avaliacoes">← Avaliações</a><div class="card card-corpo">Avaliação não encontrada.</div>'; return; }
+  const [vinc, banco] = await Promise.all([
+    q(sb.from('ac_avaliacao_questao').select(`ac_questao(${SELECT_QUESTAO})`).eq('avaliacao_id_avaliacao', id)),
+    q(sb.from('ac_questao').select('id_questao,descricao').order('id_questao', {ascending:false}))
+  ]);
+  const qs = vinc.map(v => v.ac_questao).sort((x,y) => x.id_questao - y.id_questao);
+  const ids = new Set(qs.map(x => x.id_questao));
+  const fora = banco.filter(x => !ids.has(x.id_questao));
+
+  C().innerHTML = `
+    <a class="voltar" href="#avaliacoes">← Avaliações</a>
+    <div class="cab"><div><h2>${esc(a.descricao)}</h2><p>${esc(a.ac_tipo.descricao)} · ${qs.length} questão(ões)</p></div>
+      <div class="cab-acoes"><button class="btn" data-a="nova">+ Nova questão nesta avaliação</button></div></div>
+    <div class="dois">
+      <div class="card"><div class="card-cab"><h3>Questões da avaliação</h3></div>
+        ${qs.length ? qs.map((x, i) => `<div class="questao-item">
+          <span class="num-q">${i+1}.</span>
+          <div><div class="enun">${esc(x.descricao)}</div>
+            <ol>${[...x.ac_opcao].sort((p,r)=>p.opcao.localeCompare(r.opcao)).map(o =>
+              `<li class="${o.opcao===x.resposta?'certa':''}">${o.opcao}) ${esc(o.descricao)}${o.opcao===x.resposta?' ✓':''}</li>`).join('')}</ol></div>
+          <div style="white-space:nowrap"><button class="ico" data-a="editar" data-i="${i}">Editar</button><button class="ico perigo" data-a="retirar" data-i="${i}">Retirar</button></div>
+        </div>`).join('') : '<div class="card-corpo" style="color:var(--suave);text-align:center">Nenhuma questão nesta avaliação ainda.</div>'}
+      </div>
+      <div class="card"><div class="card-cab"><h3>Incluir do banco</h3><button class="btn peq" data-a="incluir">Incluir</button></div>
+        ${checklistHTML('chk-q', fora.map(x => ({v:x.id_questao, t:cortar(x.descricao, 90), d:'nº ' + x.id_questao})),
+          banco.length ? 'Todas as questões do banco já estão nesta avaliação.' : 'O banco de questões está vazio. Use "+ Nova questão nesta avaliação".')}
+      </div>
+    </div>`;
+  ligarChecklist('chk-q');
+  const vincular = idsQ => q(sb.from('ac_avaliacao_questao').insert(idsQ.map(v => ({avaliacao_id_avaliacao:Number(id), questao_id_questao:Number(v)}))));
+  bind(C(), {
+    nova: () => abrirQuestao(null, async novoId => {
+      try { await vincular([novoId]); toast('Questão criada e incluída na avaliação.'); }
+      catch (e) { toast('A questão foi salva no banco, mas não foi incluída: ' + erroMsg(e), 'erro'); }
+      navegar();
+    }),
+    incluir: async () => {
+      const sel = marcados('chk-q');
+      if (!sel.length) return toast('Marque ao menos uma questão.', 'erro');
+      try { await vincular(sel); toast(`${sel.length} questão(ões) incluída(s).`); navegar(); }
+      catch (e) { toast(erroMsg(e), 'erro'); }
+    },
+    editar: i => abrirQuestao(qs[i], () => { toast('Questão atualizada.'); navegar(); }),
+    retirar: i => excluir(`Retirar a questão ${i+1} desta avaliação? Ela continua no banco de questões.`,
+      () => q(sb.from('ac_avaliacao_questao').delete().eq('avaliacao_id_avaliacao', id).eq('questao_id_questao', qs[i].id_questao)),
+      'Questão retirada da avaliação.')
+  });
+}
+
+/* =========================================================
    Navegação
    ========================================================= */
 const ROTAS = {inicio:vInicio, cursos:vCursos, disciplinas:vDisciplinas, grades:vGrades, grade:vGrade,
-  turmas:vTurmas, turma:vTurma, alunos:vAlunos, matriculas:vMatriculas};
-const MENU = {grade:'grades', turma:'turmas'};
+  turmas:vTurmas, turma:vTurma, alunos:vAlunos, matriculas:vMatriculas,
+  tipos:vTipos, questoes:vQuestoes, avaliacoes:vAvaliacoes, avaliacao:vAvaliacao};
+const MENU = {grade:'grades', turma:'turmas', avaliacao:'avaliacoes'};
 
 async function navegar(){
   if ($('#app').hidden) return;
