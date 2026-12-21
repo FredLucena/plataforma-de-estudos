@@ -219,7 +219,6 @@ nav .rodape-nav .preferencias button{margin:0;flex:1;font-size:12.5px;padding:6p
     <a href="#alunos" data-r="alunos">Alunos</a>
     <a href="#matriculas" data-r="matriculas">Matrículas</a>
     <div class="grupo">Avaliações</div>
-    <a href="#tipos" data-r="tipos">Tipos de avaliação</a>
     <a href="#questoes" data-r="questoes">Banco de questões</a>
     <a href="#avaliacoes" data-r="avaliacoes">Avaliações</a>
     <div class="rodape-nav"><span id="usuario-email"></span>
@@ -810,19 +809,6 @@ function ligarSelOferta(){
 const cortar = (t, n) => { t = String(t ?? ''); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
 const LETRAS = 'ABCDEFGHIJ';
 
-/* ---------- Tipos ---------- */
-function vTipos(){
-  return crud({
-    tabela:'ac_tipo', pk:'id_tipo', titulo:'Tipos de avaliação', sub:'Prova, trabalho, atividade, simulado…', novo:'Novo tipo',
-    rotulo: r => r.descricao, vazio:'Nenhum tipo cadastrado.',
-    consulta: () => sb.from('ac_tipo').select('id_tipo,descricao,ac_avaliacao(count)').order('descricao'),
-    colunas:[
-      {h:'Cód.', f:r=>r.id_tipo, cls:'num mono'}, {h:'Descrição', f:r=>esc(r.descricao)},
-      {h:'Avaliações', f:r=>cnt(r.ac_avaliacao), cls:'num'}],
-    campos: async () => [{nome:'descricao', rotulo:'Descrição', max:50, obr:true, ph:'Prova'}]
-  });
-}
-
 /* ---------- Editor de questão (modal) ---------- */
 function abrirQuestao(questao, aposSalvar){
   const ops = questao ? [...questao.ac_opcao].sort((a,b) => a.opcao.localeCompare(b.opcao)).map(o => o.descricao)
@@ -907,29 +893,34 @@ async function vQuestoes(){
 }
 
 /* ---------- Avaliações ---------- */
-let cacheTipos = [];
+let cacheDiscs = [];
 function vAvaliacoes(){
   return crud({
-    tabela:'ac_avaliacao', pk:'id_avaliacao', titulo:'Avaliações', sub:'Avaliações montadas a partir do banco de questões', novo:'Nova avaliação',
+    tabela:'ac_avaliacao', pk:'id_avaliacao', titulo:'Avaliações', sub:'Avaliações por disciplina e ciclo, montadas a partir do banco de questões', novo:'Nova avaliação',
     rotulo: r => r.descricao, vazio:'Nenhuma avaliação cadastrada.',
-    consulta: () => sb.from('ac_avaliacao').select('id_avaliacao,descricao,tipo_id_tipo,ac_tipo(descricao),ac_avaliacao_questao(count)').order('id_avaliacao', {ascending:false}),
+    consulta: () => sb.from('ac_avaliacao')
+      .select('id_avaliacao,descricao,ciclo,disciplina_cd_disciplina,ac_disciplina(descricao),ac_avaliacao_questao(count)')
+      .order('disciplina_cd_disciplina').order('ciclo').order('id_avaliacao'),
     colunas:[
       {h:'Nº', f:r=>r.id_avaliacao, cls:'num mono'}, {h:'Descrição', f:r=>esc(r.descricao)},
-      {h:'Tipo', f:r=>`<span class="tag">${esc(r.ac_tipo && r.ac_tipo.descricao)}</span>`},
+      {h:'Disciplina', f:r=>`<span class="mono">${esc(r.disciplina_cd_disciplina)}</span> ${esc(r.ac_disciplina && r.ac_disciplina.descricao)}`},
+      {h:'Ciclo', f:r=>`<span class="tag">${r.ciclo}º ciclo</span>`},
       {h:'Questões', f:r=>cnt(r.ac_avaliacao_questao), cls:'num'}],
     campos: async () => {
-      cacheTipos = await q(sb.from('ac_tipo').select('id_tipo,descricao').order('descricao'));
+      cacheDiscs = await q(sb.from('ac_disciplina').select('cd_disciplina,descricao').order('cd_disciplina'));
       return [
-        {nome:'descricao', rotulo:'Descrição', max:50, obr:true, ph:'P1 · Introdução a Banco de Dados'},
-        {nome:'tipo_id_tipo', rotulo:'Tipo', tipo:'select', obr:true, opcoes: cacheTipos.map(t => ({v:t.id_tipo, t:t.descricao}))}];
+        {nome:'descricao', rotulo:'Descrição', max:50, obr:true, ph:'Prova do 1º ciclo'},
+        {nome:'disciplina_cd_disciplina', rotulo:'Disciplina', tipo:'select', obr:true,
+          opcoes: cacheDiscs.map(d => ({v:d.cd_disciplina, t:`${d.cd_disciplina} · ${d.descricao}`}))},
+        {nome:'ciclo', rotulo:'Ciclo', tipo:'number', min:1, max:20, obr:true, padrao:1}];
     },
-    antesDeNovo: () => cacheTipos.length ? true : (toast('Cadastre um tipo de avaliação antes.', 'erro'), false),
+    antesDeNovo: () => cacheDiscs.length ? true : (toast('Cadastre uma disciplina antes.', 'erro'), false),
     abrir: r => location.hash = '#avaliacao/' + r.id_avaliacao, abrirTexto:'Questões'
   });
 }
 
 async function vAvaliacao(id){
-  const a = await q(sb.from('ac_avaliacao').select('id_avaliacao,descricao,ac_tipo(descricao)').eq('id_avaliacao', id).maybeSingle());
+  const a = await q(sb.from('ac_avaliacao').select('id_avaliacao,descricao,ciclo,disciplina_cd_disciplina,ac_disciplina(descricao)').eq('id_avaliacao', id).maybeSingle());
   if (!a) { C().innerHTML = '<a class="voltar" href="#avaliacoes">← Avaliações</a><div class="card card-corpo">Avaliação não encontrada.</div>'; return; }
   const [vinc, banco] = await Promise.all([
     q(sb.from('ac_avaliacao_questao').select(`ac_questao(${SELECT_QUESTAO})`).eq('avaliacao_id_avaliacao', id)),
@@ -941,7 +932,7 @@ async function vAvaliacao(id){
 
   C().innerHTML = `
     <a class="voltar" href="#avaliacoes">← Avaliações</a>
-    <div class="cab"><div><h2>${esc(a.descricao)}</h2><p>${esc(a.ac_tipo.descricao)} · ${qs.length} questão(ões)</p></div>
+    <div class="cab"><div><h2>${esc(a.descricao)}</h2><p><span class="mono">${esc(a.disciplina_cd_disciplina)}</span> ${esc(a.ac_disciplina.descricao)} · ${a.ciclo}º ciclo · ${qs.length} questão(ões)</p></div>
       <div class="cab-acoes"><button class="btn" data-a="nova">+ Nova questão nesta avaliação</button></div></div>
     <div class="dois">
       <div class="card"><div class="card-cab"><h3>Questões da avaliação</h3></div>
@@ -984,7 +975,7 @@ async function vAvaliacao(id){
    ========================================================= */
 const ROTAS = {inicio:vInicio, cursos:vCursos, disciplinas:vDisciplinas, grades:vGrades, grade:vGrade,
   turmas:vTurmas, turma:vTurma, alunos:vAlunos, matriculas:vMatriculas,
-  tipos:vTipos, questoes:vQuestoes, avaliacoes:vAvaliacoes, avaliacao:vAvaliacao};
+  questoes:vQuestoes, avaliacoes:vAvaliacoes, avaliacao:vAvaliacao};
 const MENU = {grade:'grades', turma:'turmas', avaliacao:'avaliacoes'};
 
 async function navegar(){
