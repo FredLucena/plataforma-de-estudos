@@ -78,14 +78,14 @@ th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.05em;
 td{padding:10px 18px;border-bottom:1px solid var(--linha-suave);vertical-align:middle}
 tr:last-child td{border-bottom:0}
 tbody tr:hover td{background:var(--hover)}
-td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 td.acoes{text-align:right;white-space:nowrap;width:1%}
 td.vazio{text-align:center;color:var(--suave);padding:28px}
 .ico{background:none;border:1px solid transparent;border-radius:6px;cursor:pointer;padding:4px 8px;color:var(--link);font-size:13.5px}
 .ico:hover{background:var(--navy-claro)}
 .ico.perigo{color:var(--vermelho)}
 .ico.perigo:hover{background:var(--vermelho-claro)}
-.mono{font-family:ui-monospace,Consolas,monospace;font-size:13.5px}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:13.5px;white-space:nowrap}
 .tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--navy-claro);color:var(--titulo)}
 .tag.ap{background:var(--verde-claro);color:var(--verde)}
 .tag.rp{background:var(--vermelho-claro);color:var(--vermelho)}
@@ -106,6 +106,9 @@ td.vazio{text-align:center;color:var(--suave);padding:28px}
 .passos{margin:0;padding-left:20px;color:var(--suave)}
 .passos li{margin:4px 0}
 .carregando{color:var(--suave);padding:30px 0}
+tr.grupo-per td{background:var(--cab-th);padding:8px 18px;font-size:13.5px}
+tr.grupo-per .sub-per{color:var(--suave);margin-left:10px}
+td.acoes select{padding:4px 6px;font-size:13px;margin-right:4px}
 
 /* ---------- Modal ---------- */
 #modal{position:fixed;inset:0;background:rgba(15,25,40,.45);display:grid;place-items:center;padding:20px;z-index:50}
@@ -498,25 +501,50 @@ function vGrades(){
 
 async function vGrade(id){
   const g = await q(sb.from('ac_grade')
-    .select('id_grade,data,ac_curso(descricao,qtdperiodos),ac_disciplina_grade(ac_disciplina(cd_disciplina,descricao,ch))')
+    .select('id_grade,data,ac_curso(descricao,qtdperiodos),ac_disciplina_grade(periodo,ac_disciplina(cd_disciplina,descricao,ch))')
     .eq('id_grade', id).maybeSingle());
   if (!g) { C().innerHTML = '<a class="voltar" href="#grades">← Grades</a><div class="card card-corpo">Grade não encontrada.</div>'; return; }
   const todas = await q(sb.from('ac_disciplina').select('cd_disciplina,descricao,ch').order('descricao'));
-  const naGrade = g.ac_disciplina_grade.map(x => x.ac_disciplina).sort((a,b) => porNome(a.descricao,b.descricao));
+  const nPer = g.ac_curso.qtdperiodos;
+  const naGrade = g.ac_disciplina_grade.map(x => Object.assign({periodo: x.periodo}, x.ac_disciplina))
+    .sort((a,b) => (a.periodo ?? 99) - (b.periodo ?? 99) || porNome(a.descricao, b.descricao));
   const ids = new Set(naGrade.map(d => d.cd_disciplina));
   const fora = todas.filter(d => !ids.has(d.cd_disciplina));
   const ch = naGrade.reduce((s,d) => s + d.ch, 0);
+  const semPeriodo = naGrade.filter(d => d.periodo == null).length;
+  const opcoesPer = sel => Array.from({length:nPer}, (_,k) => k+1)
+    .map(p => `<option value="${p}" ${p===sel?'selected':''}>${p}º período</option>`).join('');
+
+  // linhas agrupadas por período, com subtotal de carga horária
+  let linhas = '', atual;
+  naGrade.forEach((d, i) => {
+    const grupo = d.periodo ?? 'sem';
+    if (grupo !== atual) {
+      atual = grupo;
+      const doGrupo = naGrade.filter(x => (x.periodo ?? 'sem') === grupo);
+      const chG = doGrupo.reduce((s,x) => s + x.ch, 0);
+      linhas += `<tr class="grupo-per"><td colspan="4">${grupo === 'sem'
+        ? '<span class="tag rp">Sem período definido</span>'
+        : `<b>${grupo}º período</b>`}<span class="sub-per">${doGrupo.length} disciplina(s) · ${chG} h</span></td></tr>`;
+    }
+    linhas += `<tr><td><span class="mono">${esc(d.cd_disciplina)}</span></td><td>${esc(d.descricao)}</td><td class="num">${d.ch} h</td>
+      <td class="acoes"><select data-a="periodo" data-i="${i}" title="Período">${d.periodo == null ? '<option value="">Definir…</option>' : ''}${opcoesPer(d.periodo)}</select>
+      <button class="ico perigo" data-a="remover" data-i="${i}">Remover</button></td></tr>`;
+  });
 
   C().innerHTML = `
     <a class="voltar" href="#grades">← Grades curriculares</a>
     <div class="cab"><div><h2>Grade ${g.id_grade} · ${esc(g.ac_curso.descricao)}</h2>
-      <p>${dataBR(g.data)} · ${g.ac_curso.qtdperiodos} períodos · ${naGrade.length} disciplinas · ${ch} h</p></div></div>
+      <p>${dataBR(g.data)} · ${nPer} períodos · ${naGrade.length} disciplinas · ${ch} h</p></div></div>
+    ${semPeriodo ? `<div class="aviso erro" style="margin:0 0 16px">${semPeriodo} disciplina(s) ainda sem período. Escolha o período na lista ao lado de cada uma.</div>` : ''}
     <div class="dois">
       <div class="card"><div class="card-cab"><h3>Disciplinas da grade</h3></div>
-        ${tabela([{h:'Código',f:d=>`<span class="mono">${esc(d.cd_disciplina)}</span>`},{h:'Disciplina',f:d=>esc(d.descricao)},{h:'CH',f:d=>d.ch+' h',cls:'num'}],
-          naGrade, (d,i)=>`<button class="ico perigo" data-a="remover" data-i="${i}">Remover</button>`, 'Nenhuma disciplina nesta grade ainda.')}
+        <table><thead><tr><th>Código</th><th>Disciplina</th><th class="num">CH</th><th></th></tr></thead>
+        <tbody>${linhas || '<tr><td colspan="4" class="vazio">Nenhuma disciplina nesta grade ainda.</td></tr>'}</tbody></table>
       </div>
       <div class="card"><div class="card-cab"><h3>Adicionar à grade</h3><button class="btn peq" data-a="adicionar">Adicionar</button></div>
+        <div class="barra"><label for="sel-periodo" style="font-weight:600;font-size:13.5px">Período</label>
+          <select id="sel-periodo" style="flex:1"><option value="">Escolha o período…</option>${opcoesPer(null)}</select></div>
         ${checklistHTML('chk-disc', fora.map(d=>({v:d.cd_disciplina, t:d.descricao, d:`${d.cd_disciplina} · ${d.ch} h`})),
           todas.length ? 'Todas as disciplinas já estão na grade.' : 'Cadastre disciplinas primeiro.')}
       </div>
@@ -524,12 +552,21 @@ async function vGrade(id){
   ligarChecklist('chk-disc');
   bind(C(), {
     adicionar: async () => {
+      const per = Number($('#sel-periodo').value);
       const sel = marcados('chk-disc');
+      if (!per) return toast('Escolha o período das disciplinas.', 'erro');
       if (!sel.length) return toast('Marque ao menos uma disciplina.', 'erro');
       try {
-        await q(sb.from('ac_disciplina_grade').insert(sel.map(v => ({disciplina_cd_disciplina:v, grade_id_grade:Number(id)}))));
-        toast(`${sel.length} disciplina(s) adicionada(s).`); navegar();
+        await q(sb.from('ac_disciplina_grade').insert(sel.map(v => ({disciplina_cd_disciplina:v, grade_id_grade:Number(id), periodo:per}))));
+        toast(`${sel.length} disciplina(s) adicionada(s) ao ${per}º período.`); navegar();
       } catch (e) { toast(erroMsg(e), 'erro'); }
+    },
+    periodo: async (i, el) => {
+      try {
+        await q(sb.from('ac_disciplina_grade').update({periodo: Number(el.value)})
+          .eq('grade_id_grade', id).eq('disciplina_cd_disciplina', naGrade[i].cd_disciplina));
+        toast(`${naGrade[i].descricao}: ${el.value}º período.`); navegar();
+      } catch (e) { toast(erroMsg(e), 'erro'); navegar(); }
     },
     remover: i => excluir(`Remover "${naGrade[i].descricao}" desta grade?`,
       () => q(sb.from('ac_disciplina_grade').delete().eq('grade_id_grade', id).eq('disciplina_cd_disciplina', naGrade[i].cd_disciplina)),
