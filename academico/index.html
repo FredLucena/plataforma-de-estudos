@@ -1,1 +1,821 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistema Acadêmico · Prof. Fred Lucena</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --navy:#1e3a5f; --navy-2:#2b4c78; --navy-claro:#e8eef6;
+  --creme:#f7f5ef; --linha:#e3ddd0; --texto:#1f2633; --suave:#677184;
+  --ambar:#9a6a12; --verde:#1f7a4d; --verde-claro:#e5f4ec; --vermelho:#b3261e; --vermelho-claro:#fbeaea;
+  --raio:10px; --sombra:0 1px 2px rgba(20,30,50,.06),0 4px 14px rgba(20,30,50,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--texto);background:var(--creme)}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;color:var(--navy);margin:0;font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--navy-2)}
+[hidden]{display:none!important}
 
+/* ---------- Login ---------- */
+#tela-login{min-height:100%;display:grid;place-items:center;padding:24px}
+.login-box{width:100%;max-width:380px;background:#fff;border:1px solid var(--linha);border-radius:14px;box-shadow:var(--sombra);padding:32px}
+.login-box h1{font-size:26px;margin-bottom:4px}
+.login-box .sub{color:var(--suave);margin:0 0 22px}
+.login-box label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
+.login-box input{width:100%}
+.login-links{display:flex;justify-content:space-between;margin-top:14px;font-size:13px}
+.login-links button{background:none;border:0;color:var(--navy-2);cursor:pointer;padding:0;text-decoration:underline}
+.aviso{margin-top:14px;padding:10px 12px;border-radius:8px;font-size:13.5px;background:var(--navy-claro);color:var(--navy)}
+.aviso.erro{background:var(--vermelho-claro);color:var(--vermelho)}
+
+/* ---------- Layout ---------- */
+#app{display:grid;grid-template-columns:232px 1fr;min-height:100%}
+nav{background:var(--navy);color:#dfe7f2;display:flex;flex-direction:column;padding:20px 12px;position:sticky;top:0;height:100vh}
+nav .marca{font-family:Georgia,serif;font-size:19px;color:#fff;padding:4px 10px 18px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:12px}
+nav .marca small{display:block;font-family:system-ui,sans-serif;font-size:12px;color:#a9b8cc;margin-top:2px}
+nav a{display:flex;align-items:center;gap:10px;color:#dfe7f2;text-decoration:none;padding:9px 12px;border-radius:8px;margin:1px 0}
+nav a:hover{background:rgba(255,255,255,.08)}
+nav a.ativo{background:#fff;color:var(--navy);font-weight:600}
+nav .grupo{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8fa3bd;margin:14px 12px 4px}
+nav .rodape-nav{margin-top:auto;font-size:12.5px;color:#a9b8cc;padding:12px;border-top:1px solid rgba(255,255,255,.12)}
+nav .rodape-nav button{margin-top:8px;width:100%;background:transparent;border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:8px;padding:7px;cursor:pointer}
+main{padding:28px 32px 16px;min-width:0;display:flex;flex-direction:column}
+#conteudo{flex:1}
+footer{color:var(--suave);font-size:12.5px;text-align:center;padding:24px 0 4px}
+
+/* ---------- Componentes ---------- */
+.cab{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+.cab h2{font-size:26px}
+.cab p{margin:4px 0 0;color:var(--suave)}
+.cab-acoes{display:flex;gap:8px;flex-wrap:wrap}
+.voltar{display:inline-block;margin-bottom:8px;font-size:13.5px;text-decoration:none}
+.card{background:#fff;border:1px solid var(--linha);border-radius:var(--raio);box-shadow:var(--sombra);margin-bottom:18px}
+.card-cab{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--linha)}
+.card-cab h3{font-size:17px}
+.card-corpo{padding:16px 18px}
+.btn{background:var(--navy);color:#fff;border:0;border-radius:8px;padding:9px 16px;cursor:pointer;font-weight:600;white-space:nowrap}
+.btn:hover{background:var(--navy-2)}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.sec{background:#fff;color:var(--navy);border:1px solid #c9d3e1}
+.btn.sec:hover{background:var(--navy-claro)}
+.btn.peq{padding:6px 12px;font-size:13.5px}
+input,select,textarea{border:1px solid #cfd6e0;border-radius:8px;padding:8px 10px;background:#fff;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--navy-2);box-shadow:0 0 0 3px rgba(43,76,120,.15)}
+.busca{width:100%;max-width:320px}
+.barra{display:flex;gap:10px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--linha);flex-wrap:wrap}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--suave);font-weight:600;padding:10px 18px;border-bottom:1px solid var(--linha);background:#fbfaf6}
+td{padding:10px 18px;border-bottom:1px solid #f0ece2;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:#fcfbf8}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+td.acoes{text-align:right;white-space:nowrap;width:1%}
+td.vazio{text-align:center;color:var(--suave);padding:28px}
+.ico{background:none;border:1px solid transparent;border-radius:6px;cursor:pointer;padding:4px 8px;color:var(--navy-2);font-size:13.5px}
+.ico:hover{background:var(--navy-claro)}
+.ico.perigo{color:var(--vermelho)}
+.ico.perigo:hover{background:var(--vermelho-claro)}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:13.5px}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--navy-claro);color:var(--navy)}
+.tag.ap{background:var(--verde-claro);color:var(--verde)}
+.tag.rp{background:var(--vermelho-claro);color:var(--vermelho)}
+.grade-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;margin-bottom:22px}
+.stat{background:#fff;border:1px solid var(--linha);border-radius:var(--raio);padding:16px 18px;text-decoration:none;color:inherit;box-shadow:var(--sombra);display:block}
+.stat:hover{border-color:#b9c6d8}
+.stat b{display:block;font-family:Georgia,serif;font-size:32px;color:var(--navy);line-height:1.1}
+.stat span{color:var(--suave);font-size:13.5px}
+.dois{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;align-items:start}
+.checklist{max-height:360px;overflow:auto;border-top:1px solid var(--linha)}
+.checklist label{display:flex;gap:10px;align-items:center;padding:8px 18px;border-bottom:1px solid #f3efe6;cursor:pointer}
+.checklist label:hover{background:#fcfbf8}
+.checklist small{color:var(--suave)}
+.vagas{display:flex;align-items:center;gap:12px;font-size:14px}
+.vagas .trilho{flex:1;height:8px;border-radius:99px;background:#eee8da;overflow:hidden;min-width:120px}
+.vagas .ench{height:100%;background:var(--navy-2)}
+.vagas .ench.cheio{background:var(--vermelho)}
+.passos{margin:0;padding-left:20px;color:var(--suave)}
+.passos li{margin:4px 0}
+.carregando{color:var(--suave);padding:30px 0}
+
+/* ---------- Modal ---------- */
+#modal{position:fixed;inset:0;background:rgba(15,25,40,.45);display:grid;place-items:center;padding:20px;z-index:50}
+.modal-box{background:#fff;border-radius:14px;width:100%;max-width:460px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,.25);max-height:90vh;overflow:auto}
+.modal-box.largo{max-width:640px}
+.modal-box h3{font-size:20px;margin-bottom:14px}
+.campo{margin-bottom:12px}
+.campo label{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
+.campo input,.campo select,.campo textarea{width:100%}
+.campo .ajuda{font-size:12.5px;color:var(--suave);margin-top:4px}
+.modal-acoes{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+
+/* ---------- Toast ---------- */
+#toasts{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:60}
+.toast{background:var(--navy);color:#fff;padding:11px 16px;border-radius:10px;box-shadow:var(--sombra);max-width:380px;font-size:14px;animation:ent .2s ease}
+.toast.erro{background:var(--vermelho)}
+@keyframes ent{from{transform:translateY(8px);opacity:0}}
+
+@media (max-width:860px){
+  #app{grid-template-columns:1fr}
+  nav{position:static;height:auto;flex-direction:row;flex-wrap:wrap;gap:2px;padding:10px}
+  nav .marca,nav .grupo{display:none}
+  nav .rodape-nav{margin:0 0 0 auto;border:0;padding:0;display:flex;align-items:center;gap:8px}
+  nav .rodape-nav span{display:none}
+  nav .rodape-nav button{margin:0;width:auto}
+  main{padding:20px 14px}
+  .dois{grid-template-columns:1fr}
+  th,td{padding:9px 10px}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<section id="tela-login" hidden>
+  <form class="login-box" id="form-login" autocomplete="on">
+    <h1>Sistema Acadêmico</h1>
+    <p class="sub">Acesso do professor</p>
+    <div id="login-campos">
+      <label for="l-email">E-mail</label>
+      <input id="l-email" type="email" required autocomplete="username">
+      <label for="l-senha">Senha</label>
+      <input id="l-senha" type="password" required minlength="6" autocomplete="current-password">
+      <button class="btn" style="width:100%;margin-top:18px" id="l-entrar">Entrar</button>
+      <div class="login-links">
+        <button type="button" id="l-primeiro">Primeiro acesso</button>
+        <button type="button" id="l-esqueci">Esqueci a senha</button>
+      </div>
+    </div>
+    <div id="nova-senha" hidden>
+      <label for="l-nova">Nova senha</label>
+      <input id="l-nova" type="password" minlength="6" autocomplete="new-password">
+      <button type="button" class="btn" style="width:100%;margin-top:18px" id="l-salvar-senha">Salvar nova senha</button>
+    </div>
+    <div id="login-aviso" class="aviso" hidden></div>
+  </form>
+</section>
+
+<!-- ================= SEM PERMISSÃO ================= -->
+<section id="tela-negado" hidden style="min-height:100%;display:grid;place-items:center;padding:24px">
+  <div class="login-box">
+    <h1>Acesso não liberado</h1>
+    <p class="sub" id="negado-email"></p>
+    <p>Esta conta entrou, mas não está autorizada a ver os dados acadêmicos. Verifique se o e-mail foi confirmado pelo link enviado e se é o e-mail cadastrado como professor.</p>
+    <button class="btn sec" id="negado-sair">Sair</button>
+  </div>
+</section>
+
+<!-- ================= APP ================= -->
+<div id="app" hidden>
+  <nav>
+    <div class="marca">Sistema Acadêmico<small>Cadastros base</small></div>
+    <a href="#inicio" data-r="inicio">Início</a>
+    <div class="grupo">Estrutura</div>
+    <a href="#cursos" data-r="cursos">Cursos</a>
+    <a href="#disciplinas" data-r="disciplinas">Disciplinas</a>
+    <a href="#grades" data-r="grades">Grades curriculares</a>
+    <div class="grupo">Semestre</div>
+    <a href="#turmas" data-r="turmas">Turmas e ofertas</a>
+    <a href="#alunos" data-r="alunos">Alunos</a>
+    <a href="#matriculas" data-r="matriculas">Matrículas</a>
+    <div class="rodape-nav"><span id="usuario-email"></span><button id="sair">Sair</button></div>
+  </nav>
+  <main>
+    <div id="conteudo"></div>
+    <footer>Desenvolvido por Prof. Fred Lucena em 2026</footer>
+  </main>
+</div>
+
+<div id="modal" hidden></div>
+<div id="toasts"></div>
+
+<script>
+/* =========================================================
+   Configuração
+   ========================================================= */
+const SUPABASE_URL = 'https://mcxbbqmznbpxrvhzjyid.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_ivrHlAqAzp2_kD8JI8bBhw_YnH5I61q';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const TURNOS = {M:'Matutino', T:'Vespertino', N:'Noturno', I:'Integral'};
+const SEXOS = {M:'Masculino', F:'Feminino', O:'Outro'};
+const SITUACOES = {CU:'Cursando', AP:'Aprovado', RN:'Reprovado por nota', RF:'Reprovado por falta', TR:'Trancado'};
+
+/* =========================================================
+   Utilitários
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const C = () => $('#conteudo');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cnt = a => (Array.isArray(a) && a[0] && a[0].count) || 0;
+const dataBR = d => d ? d.split('-').reverse().join('/') : '';
+const hoje = () => new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+const porNome = (a,b) => String(a).localeCompare(String(b), 'pt-BR', {sensitivity:'base'});
+
+async function q(promessa){
+  const {data, error} = await promessa;
+  if (error) throw error;
+  return data;
+}
+
+function erroMsg(e){
+  if (!e) return 'Erro desconhecido.';
+  switch (e.code) {
+    case '23505': return 'Já existe um registro com esses dados.';
+    case '23503': return 'Não é possível concluir: há registros vinculados a este item (ou o item vinculado não existe).';
+    case '23514': return 'Algum valor está fora do permitido.';
+    case '22001': return 'Algum texto passou do tamanho máximo permitido.';
+    case '42501': return 'Sem permissão para esta operação.';
+    case 'P0001': return e.message;
+  }
+  return e.message || String(e);
+}
+
+function toast(msg, tipo='ok'){
+  const t = document.createElement('div');
+  t.className = 'toast' + (tipo === 'erro' ? ' erro' : '');
+  t.textContent = msg;
+  $('#toasts').appendChild(t);
+  setTimeout(() => t.remove(), tipo === 'erro' ? 6000 : 3000);
+}
+
+/* Liga botões data-a="nome" aos handlers; data-i vira índice numérico */
+function bind(raiz, handlers){
+  raiz.querySelectorAll('[data-a]').forEach(el => {
+    const ev = el.tagName === 'SELECT' ? 'change' : 'click';
+    el.addEventListener(ev, () => {
+      const fn = handlers[el.dataset.a];
+      if (fn) fn(el.dataset.i !== undefined ? Number(el.dataset.i) : undefined, el);
+    });
+  });
+}
+
+/* Filtro de busca nas linhas de uma tabela ou checklist */
+function ligarBusca(input, seletorItens){
+  input.addEventListener('input', () => {
+    const t = input.value.trim().toLowerCase();
+    document.querySelectorAll(seletorItens).forEach(el => {
+      if (el.querySelector('.vazio')) return;
+      el.hidden = t && !el.textContent.toLowerCase().includes(t);
+    });
+  });
+}
+
+const btnEd = i => `<button class="ico" data-a="editar" data-i="${i}">Editar</button>`;
+const btnEx = i => `<button class="ico perigo" data-a="excluir" data-i="${i}">Excluir</button>`;
+const btnAbrir = (i, txt='Abrir') => `<button class="ico" data-a="abrir" data-i="${i}">${txt}</button>`;
+
+function tabela(colunas, linhas, acoes, vazio){
+  return `<table><thead><tr>${colunas.map(c=>`<th class="${c.cls||''}">${c.h}</th>`).join('')}${acoes?'<th></th>':''}</tr></thead>
+  <tbody>${linhas.length ? linhas.map((r,i)=>`<tr>${colunas.map(c=>`<td class="${c.cls||''}">${c.f(r,i)}</td>`).join('')}${acoes?`<td class="acoes">${acoes(r,i)}</td>`:''}</tr>`).join('')
+    : `<tr><td colspan="${colunas.length + (acoes?1:0)}" class="vazio">${vazio}</td></tr>`}</tbody></table>`;
+}
+
+/* =========================================================
+   Modal e formulários
+   ========================================================= */
+function abrirModal(html, largo=false){
+  const m = $('#modal');
+  m.innerHTML = `<div class="modal-box${largo?' largo':''}">${html}</div>`;
+  m.hidden = false;
+  const foco = m.querySelector('input:not([readonly]),select,textarea');
+  if (foco) foco.focus();
+  m.querySelectorAll('[data-fechar]').forEach(b => b.onclick = fecharModal);
+  return m;
+}
+function fecharModal(){ $('#modal').hidden = true; $('#modal').innerHTML = ''; }
+$('#modal').addEventListener('mousedown', e => { if (e.target.id === 'modal') fecharModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal').hidden) fecharModal(); });
+
+function campoHTML(c, v){
+  const val = v ?? c.padrao ?? '';
+  const req = c.obr ? 'required' : '';
+  let ctrl;
+  if (c.tipo === 'select') {
+    ctrl = `<select name="${c.nome}" ${req}>${c.obr ? '' : '<option value="">—</option>'}${
+      c.opcoes.map(o => `<option value="${esc(o.v)}" ${String(o.v)===String(val)?'selected':''}>${esc(o.t)}</option>`).join('')}</select>`;
+  } else {
+    ctrl = `<input name="${c.nome}" type="${c.tipo||'text'}" value="${esc(val)}" ${req}
+      ${c.max && !c.tipo ? `maxlength="${c.max}"` : ''} ${c.tipo==='number' && c.min!=null ? `min="${c.min}"` : ''}
+      ${c.tipo==='number' && c.max!=null ? `max="${c.max}"` : ''} ${c.passo ? `step="${c.passo}"` : ''}
+      ${c.ph ? `placeholder="${esc(c.ph)}"` : ''}>`;
+  }
+  return `<div class="campo"><label>${esc(c.rotulo)}</label>${ctrl}${c.ajuda?`<div class="ajuda">${esc(c.ajuda)}</div>`:''}</div>`;
+}
+
+function abrirForm({titulo, campos, valores={}, salvar}){
+  const m = abrirModal(`<h3>${esc(titulo)}</h3><form id="f-modal">${campos.map(c=>campoHTML(c, valores[c.nome])).join('')}
+    <div class="modal-acoes"><button type="button" class="btn sec" data-fechar>Cancelar</button><button class="btn">Salvar</button></div></form>`);
+  const f = m.querySelector('form');
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const dados = {};
+    campos.forEach(c => {
+      let v = f.elements[c.nome].value.trim();
+      if (v === '') v = null;
+      else if (c.tipo === 'number') v = Number(v);
+      else if (c.maiusc) v = v.toUpperCase();
+      dados[c.nome] = v;
+    });
+    const b = f.querySelector('button:not([type])');
+    b.disabled = true;
+    try { await salvar(dados); fecharModal(); }
+    catch (err) { toast(erroMsg(err), 'erro'); b.disabled = false; }
+  };
+}
+
+async function excluir(texto, acao, ok){
+  if (!confirm(texto)) return;
+  try { await acao(); toast(ok); navegar(); }
+  catch (e) { toast(erroMsg(e), 'erro'); }
+}
+
+/* Checklist com busca: itens [{v, t, d}] */
+function checklistHTML(id, itens, vazio){
+  return `<div class="barra"><input class="busca" id="${id}-busca" placeholder="Buscar…"></div>
+  <div class="checklist" id="${id}">${itens.length ? itens.map(it =>
+    `<label><input type="checkbox" value="${esc(it.v)}"><span>${esc(it.t)}${it.d?` <small>· ${esc(it.d)}</small>`:''}</span></label>`).join('')
+    : `<div class="vazio" style="padding:22px;text-align:center;color:var(--suave)">${vazio}</div>`}</div>`;
+}
+function ligarChecklist(id){
+  ligarBusca($(`#${id}-busca`), `#${id} label`);
+}
+const marcados = id => [...document.querySelectorAll(`#${id} input:checked`)].map(i => i.value);
+
+/* =========================================================
+   CRUD genérico
+   ========================================================= */
+async function crud(cfg){
+  const linhas = await q(cfg.consulta());
+  const campos = cfg.campos ? await cfg.campos() : [];
+  C().innerHTML = `
+    <div class="cab"><div><h2>${cfg.titulo}</h2><p>${cfg.sub}</p></div>
+      <div class="cab-acoes">${cfg.botoesExtras||''}<button class="btn" data-a="novo">+ ${cfg.novo}</button></div></div>
+    <div class="card">
+      <div class="barra"><input class="busca" id="busca" placeholder="Buscar…"><span style="color:var(--suave);font-size:13.5px">${linhas.length} registro(s)</span></div>
+      ${tabela(cfg.colunas, linhas, (r,i) => (cfg.abrir ? btnAbrir(i, cfg.abrirTexto) : '') + btnEd(i) + btnEx(i), cfg.vazio)}
+    </div>`;
+  ligarBusca($('#busca'), '#conteudo tbody tr');
+  const pk = cfg.pk;
+  bind(C(), Object.assign({
+    novo: () => {
+      if (cfg.antesDeNovo && !cfg.antesDeNovo()) return;
+      abrirForm({titulo: cfg.novo, campos, salvar: async d => {
+        await q(sb.from(cfg.tabela).insert(d)); toast('Registro cadastrado.'); navegar();
+      }});
+    },
+    editar: i => abrirForm({titulo: 'Editar · ' + cfg.rotulo(linhas[i]), campos, valores: linhas[i], salvar: async d => {
+      await q(sb.from(cfg.tabela).update(d).eq(pk, linhas[i][pk])); toast('Alterações salvas.'); navegar();
+    }}),
+    excluir: i => excluir(`Excluir "${cfg.rotulo(linhas[i])}"?`,
+      () => q(sb.from(cfg.tabela).delete().eq(pk, linhas[i][pk])), 'Registro excluído.'),
+    abrir: i => cfg.abrir && cfg.abrir(linhas[i])
+  }, cfg.handlers ? cfg.handlers(linhas) : {}));
+}
+
+/* =========================================================
+   Telas
+   ========================================================= */
+async function vInicio(){
+  const tabelas = [
+    ['ac_curso','Cursos','#cursos'], ['ac_disciplina','Disciplinas','#disciplinas'], ['ac_grade','Grades','#grades'],
+    ['ac_turma','Turmas','#turmas'], ['ac_aluno','Alunos','#alunos'], ['ac_aluno_disciplina','Matrículas','#matriculas']
+  ];
+  const contagens = await Promise.all(tabelas.map(([t]) => sb.from(t).select('*', {count:'exact', head:true})));
+  const erro = contagens.find(r => r.error);
+  if (erro) throw erro.error;
+  const total = contagens.reduce((s,r) => s + (r.count||0), 0);
+  C().innerHTML = `
+    <div class="cab"><div><h2>Início</h2><p>Visão geral dos cadastros</p></div></div>
+    <div class="grade-cards">${tabelas.map(([t,n,h],i)=>`<a class="stat" href="${h}"><b>${contagens[i].count||0}</b><span>${n}</span></a>`).join('')}</div>
+    ${total === 0 ? `<div class="card"><div class="card-cab"><h3>Por onde começar</h3></div><div class="card-corpo">
+      <ol class="passos">
+        <li>Cadastre o <a href="#cursos">curso</a> e as <a href="#disciplinas">disciplinas</a>.</li>
+        <li>Monte a <a href="#grades">grade curricular</a> do curso com as disciplinas.</li>
+        <li>Crie as <a href="#turmas">turmas</a> do semestre e, em cada uma, as ofertas de disciplina com o número de vagas.</li>
+        <li>Cadastre ou importe os <a href="#alunos">alunos</a> (dá para colar a lista do Excel).</li>
+        <li>Em <a href="#matriculas">Matrículas</a>, escolha a oferta e matricule os alunos.</li>
+      </ol></div></div>` : ''}`;
+}
+
+/* ---------- Cursos ---------- */
+function vCursos(){
+  return crud({
+    tabela:'ac_curso', pk:'id_curso', titulo:'Cursos', sub:'Cursos oferecidos pela instituição', novo:'Novo curso',
+    rotulo: r => r.descricao, vazio:'Nenhum curso cadastrado.',
+    consulta: () => sb.from('ac_curso').select('id_curso,descricao,qtdperiodos,ac_grade(count)').order('descricao'),
+    colunas:[
+      {h:'Cód.', f:r=>r.id_curso, cls:'num mono'}, {h:'Descrição', f:r=>esc(r.descricao)},
+      {h:'Períodos', f:r=>r.qtdperiodos, cls:'num'}, {h:'Grades', f:r=>cnt(r.ac_grade), cls:'num'}],
+    campos: async () => [
+      {nome:'descricao', rotulo:'Descrição', max:50, obr:true, ph:'Análise e Desenvolvimento de Sistemas'},
+      {nome:'qtdperiodos', rotulo:'Quantidade de períodos', tipo:'number', min:1, max:20, obr:true}]
+  });
+}
+
+/* ---------- Disciplinas ---------- */
+function vDisciplinas(){
+  return crud({
+    tabela:'ac_disciplina', pk:'cd_disciplina', titulo:'Disciplinas', sub:'Catálogo de disciplinas e carga horária', novo:'Nova disciplina',
+    rotulo: r => r.descricao, vazio:'Nenhuma disciplina cadastrada.',
+    consulta: () => sb.from('ac_disciplina').select('cd_disciplina,descricao,ch,ac_disciplina_grade(count),ac_turma_disciplina(count)').order('descricao'),
+    colunas:[
+      {h:'Cód.', f:r=>r.cd_disciplina, cls:'num mono'}, {h:'Descrição', f:r=>esc(r.descricao)},
+      {h:'CH', f:r=>r.ch+' h', cls:'num'}, {h:'Em grades', f:r=>cnt(r.ac_disciplina_grade), cls:'num'},
+      {h:'Ofertas', f:r=>cnt(r.ac_turma_disciplina), cls:'num'}],
+    campos: async () => [
+      {nome:'descricao', rotulo:'Descrição', max:50, obr:true, ph:'Introdução a Banco de Dados'},
+      {nome:'ch', rotulo:'Carga horária (horas)', tipo:'number', min:1, max:1000, obr:true}]
+  });
+}
+
+/* ---------- Grades ---------- */
+let cacheCursos = [];
+function vGrades(){
+  return crud({
+    tabela:'ac_grade', pk:'id_grade', titulo:'Grades curriculares', sub:'Matrizes curriculares de cada curso', novo:'Nova grade',
+    rotulo: r => `Grade ${r.id_grade} · ${r.ac_curso ? r.ac_curso.descricao : ''}`, vazio:'Nenhuma grade cadastrada.',
+    consulta: () => sb.from('ac_grade').select('id_grade,data,curso_id_curso,ac_curso(descricao),ac_disciplina_grade(ac_disciplina(ch))').order('data',{ascending:false}),
+    colunas:[
+      {h:'Cód.', f:r=>r.id_grade, cls:'num mono'}, {h:'Curso', f:r=>esc(r.ac_curso && r.ac_curso.descricao)},
+      {h:'Data', f:r=>dataBR(r.data)}, {h:'Disciplinas', f:r=>r.ac_disciplina_grade.length, cls:'num'},
+      {h:'CH total', f:r=>r.ac_disciplina_grade.reduce((s,x)=>s+(x.ac_disciplina?x.ac_disciplina.ch:0),0)+' h', cls:'num'}],
+    campos: async () => {
+      cacheCursos = await q(sb.from('ac_curso').select('id_curso,descricao').order('descricao'));
+      return [
+        {nome:'curso_id_curso', rotulo:'Curso', tipo:'select', obr:true, opcoes: cacheCursos.map(c=>({v:c.id_curso, t:c.descricao}))},
+        {nome:'data', rotulo:'Data da grade', tipo:'date', obr:true, padrao: hoje(), ajuda:'Data de aprovação ou de vigência da matriz.'}];
+    },
+    antesDeNovo: () => cacheCursos.length ? true : (toast('Cadastre um curso antes de criar a grade.', 'erro'), false),
+    abrir: r => location.hash = '#grade/' + r.id_grade, abrirTexto:'Disciplinas'
+  });
+}
+
+async function vGrade(id){
+  const g = await q(sb.from('ac_grade')
+    .select('id_grade,data,ac_curso(descricao,qtdperiodos),ac_disciplina_grade(ac_disciplina(cd_disciplina,descricao,ch))')
+    .eq('id_grade', id).maybeSingle());
+  if (!g) { C().innerHTML = '<a class="voltar" href="#grades">← Grades</a><div class="card card-corpo">Grade não encontrada.</div>'; return; }
+  const todas = await q(sb.from('ac_disciplina').select('cd_disciplina,descricao,ch').order('descricao'));
+  const naGrade = g.ac_disciplina_grade.map(x => x.ac_disciplina).sort((a,b) => porNome(a.descricao,b.descricao));
+  const ids = new Set(naGrade.map(d => d.cd_disciplina));
+  const fora = todas.filter(d => !ids.has(d.cd_disciplina));
+  const ch = naGrade.reduce((s,d) => s + d.ch, 0);
+
+  C().innerHTML = `
+    <a class="voltar" href="#grades">← Grades curriculares</a>
+    <div class="cab"><div><h2>Grade ${g.id_grade} · ${esc(g.ac_curso.descricao)}</h2>
+      <p>${dataBR(g.data)} · ${g.ac_curso.qtdperiodos} períodos · ${naGrade.length} disciplinas · ${ch} h</p></div></div>
+    <div class="dois">
+      <div class="card"><div class="card-cab"><h3>Disciplinas da grade</h3></div>
+        ${tabela([{h:'Cód.',f:d=>d.cd_disciplina,cls:'num mono'},{h:'Disciplina',f:d=>esc(d.descricao)},{h:'CH',f:d=>d.ch+' h',cls:'num'}],
+          naGrade, (d,i)=>`<button class="ico perigo" data-a="remover" data-i="${i}">Remover</button>`, 'Nenhuma disciplina nesta grade ainda.')}
+      </div>
+      <div class="card"><div class="card-cab"><h3>Adicionar à grade</h3><button class="btn peq" data-a="adicionar">Adicionar</button></div>
+        ${checklistHTML('chk-disc', fora.map(d=>({v:d.cd_disciplina, t:d.descricao, d:d.ch+' h'})),
+          todas.length ? 'Todas as disciplinas já estão na grade.' : 'Cadastre disciplinas primeiro.')}
+      </div>
+    </div>`;
+  ligarChecklist('chk-disc');
+  bind(C(), {
+    adicionar: async () => {
+      const sel = marcados('chk-disc');
+      if (!sel.length) return toast('Marque ao menos uma disciplina.', 'erro');
+      try {
+        await q(sb.from('ac_disciplina_grade').insert(sel.map(v => ({disciplina_cd_disciplina:Number(v), grade_id_grade:Number(id)}))));
+        toast(`${sel.length} disciplina(s) adicionada(s).`); navegar();
+      } catch (e) { toast(erroMsg(e), 'erro'); }
+    },
+    remover: i => excluir(`Remover "${naGrade[i].descricao}" desta grade?`,
+      () => q(sb.from('ac_disciplina_grade').delete().eq('grade_id_grade', id).eq('disciplina_cd_disciplina', naGrade[i].cd_disciplina)),
+      'Disciplina removida da grade.')
+  });
+}
+
+/* ---------- Turmas ---------- */
+function vTurmas(){
+  return crud({
+    tabela:'ac_turma', pk:'cd_turma', titulo:'Turmas', sub:'Turmas por semestre e as disciplinas ofertadas em cada uma', novo:'Nova turma',
+    rotulo: r => `${r.descricao} (${r.semestre})`, vazio:'Nenhuma turma cadastrada.',
+    consulta: () => sb.from('ac_turma').select('cd_turma,descricao,turno,semestre,ac_turma_disciplina(count)')
+      .order('semestre',{ascending:false}).order('descricao'),
+    colunas:[
+      {h:'Cód.', f:r=>r.cd_turma, cls:'num mono'}, {h:'Turma', f:r=>esc(r.descricao)},
+      {h:'Turno', f:r=>TURNOS[r.turno]||esc(r.turno)}, {h:'Semestre', f:r=>`<span class="tag">${esc(r.semestre)}</span>`},
+      {h:'Ofertas', f:r=>cnt(r.ac_turma_disciplina), cls:'num'}],
+    campos: async () => [
+      {nome:'descricao', rotulo:'Descrição', max:50, obr:true, ph:'ADS 1º período'},
+      {nome:'turno', rotulo:'Turno', tipo:'select', obr:true, opcoes:Object.entries(TURNOS).map(([v,t])=>({v,t}))},
+      {nome:'semestre', rotulo:'Semestre', max:6, obr:true, ph:'2027.1', ajuda:'Formato sugerido: ano.semestre (ex.: 2027.1).'}],
+    abrir: r => location.hash = '#turma/' + r.cd_turma, abrirTexto:'Ofertas'
+  });
+}
+
+async function vTurma(id){
+  const t = await q(sb.from('ac_turma').select('*').eq('cd_turma', id).maybeSingle());
+  if (!t) { C().innerHTML = '<a class="voltar" href="#turmas">← Turmas</a><div class="card card-corpo">Turma não encontrada.</div>'; return; }
+  const ofertas = (await q(sb.from('ac_turma_disciplina')
+    .select('id_turmadisciplina,vagas,ac_disciplina(cd_disciplina,descricao,ch),ac_aluno_disciplina(count)')
+    .eq('turma_cd_turma', id))).sort((a,b) => porNome(a.ac_disciplina.descricao, b.ac_disciplina.descricao));
+  const todas = await q(sb.from('ac_disciplina').select('cd_disciplina,descricao,ch').order('descricao'));
+  const ofertadas = new Set(ofertas.map(o => o.ac_disciplina.cd_disciplina));
+  const livres = todas.filter(d => !ofertadas.has(d.cd_disciplina));
+
+  C().innerHTML = `
+    <a class="voltar" href="#turmas">← Turmas</a>
+    <div class="cab"><div><h2>${esc(t.descricao)}</h2><p>${TURNOS[t.turno]||''} · semestre ${esc(t.semestre)} · ${ofertas.length} disciplina(s) ofertada(s)</p></div></div>
+    <div class="card">
+      <div class="card-cab"><h3>Disciplinas ofertadas</h3></div>
+      <form class="barra" id="f-oferta">
+        <select name="disc" required style="flex:1;min-width:220px"><option value="">Escolha a disciplina…</option>
+          ${livres.map(d=>`<option value="${d.cd_disciplina}">${esc(d.descricao)} (${d.ch} h)</option>`).join('')}</select>
+        <input name="vagas" type="number" min="1" max="999" value="40" required style="width:110px" title="Vagas">
+        <button class="btn">Ofertar</button>
+      </form>
+      ${tabela([
+        {h:'Disciplina', f:o=>esc(o.ac_disciplina.descricao)}, {h:'CH', f:o=>o.ac_disciplina.ch+' h', cls:'num'},
+        {h:'Matriculados', f:o=>`${cnt(o.ac_aluno_disciplina)} / ${o.vagas}`, cls:'num'}],
+        ofertas, (o,i)=>`<button class="ico" data-a="matriculas" data-i="${i}">Matrículas</button>
+          <button class="ico" data-a="vagas" data-i="${i}">Vagas</button><button class="ico perigo" data-a="excluir" data-i="${i}">Excluir</button>`,
+        'Nenhuma disciplina ofertada nesta turma.')}
+    </div>`;
+
+  $('#f-oferta').onsubmit = async e => {
+    e.preventDefault();
+    const f = e.target;
+    try {
+      await q(sb.from('ac_turma_disciplina').insert({turma_cd_turma:Number(id), disciplina_cd_disciplina:Number(f.disc.value), vagas:Number(f.vagas.value)}));
+      toast('Oferta criada.'); navegar();
+    } catch (err) { toast(erroMsg(err), 'erro'); }
+  };
+  bind(C(), {
+    matriculas: i => location.hash = '#matriculas/' + ofertas[i].id_turmadisciplina,
+    vagas: i => {
+      const o = ofertas[i], ocup = cnt(o.ac_aluno_disciplina);
+      abrirForm({titulo:'Vagas · ' + o.ac_disciplina.descricao, valores:o,
+        campos:[{nome:'vagas', rotulo:'Número de vagas', tipo:'number', min:Math.max(ocup,0), max:999, obr:true,
+          ajuda: ocup ? `Já há ${ocup} aluno(s) matriculado(s); o mínimo é ${ocup}.` : ''}],
+        salvar: async d => { await q(sb.from('ac_turma_disciplina').update(d).eq('id_turmadisciplina', o.id_turmadisciplina)); toast('Vagas atualizadas.'); navegar(); }});
+    },
+    excluir: i => excluir(`Excluir a oferta de "${ofertas[i].ac_disciplina.descricao}" nesta turma?`,
+      () => q(sb.from('ac_turma_disciplina').delete().eq('id_turmadisciplina', ofertas[i].id_turmadisciplina)), 'Oferta excluída.')
+  });
+}
+
+/* ---------- Alunos ---------- */
+function vAlunos(){
+  return crud({
+    tabela:'ac_aluno', pk:'matricula', titulo:'Alunos', sub:'Cadastro de alunos', novo:'Novo aluno',
+    rotulo: r => r.nome, vazio:'Nenhum aluno cadastrado.',
+    botoesExtras:'<button class="btn sec" data-a="importar">Importar lista</button>',
+    consulta: () => sb.from('ac_aluno').select('matricula,nome,sexo,ac_aluno_disciplina(count)').order('nome'),
+    colunas:[
+      {h:'Matrícula', f:r=>`<span class="mono">${esc(r.matricula)}</span>`}, {h:'Nome', f:r=>esc(r.nome)},
+      {h:'Sexo', f:r=>SEXOS[r.sexo]||'—'}, {h:'Disciplinas', f:r=>cnt(r.ac_aluno_disciplina), cls:'num'}],
+    campos: async () => [
+      {nome:'matricula', rotulo:'Matrícula', max:50, obr:true},
+      {nome:'nome', rotulo:'Nome', max:50, obr:true},
+      {nome:'sexo', rotulo:'Sexo', tipo:'select', opcoes:Object.entries(SEXOS).map(([v,t])=>({v,t}))}],
+    handlers: () => ({ importar: abrirImportacao })
+  });
+}
+
+function lerLista(texto){
+  const linhas = texto.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const ok = new Map(), erros = [];
+  linhas.forEach((l, n) => {
+    const p = l.split(/\t|;/).map(s => s.trim());
+    if (n === 0 && /matr/i.test(p[0])) return;            // cabeçalho
+    const [matricula, nome, sx=''] = p;
+    const sexo = sx ? sx[0].toUpperCase() : null;
+    if (!matricula || !nome) erros.push(`Linha ${n+1}: falta matrícula ou nome.`);
+    else if (matricula.length > 50 || nome.length > 50) erros.push(`Linha ${n+1}: texto com mais de 50 caracteres.`);
+    else if (sexo && !SEXOS[sexo]) erros.push(`Linha ${n+1}: sexo deve ser M, F ou O.`);
+    else ok.set(matricula, {matricula, nome, sexo});
+  });
+  return {alunos:[...ok.values()], erros};
+}
+
+function abrirImportacao(){
+  const m = abrirModal(`<h3>Importar lista de alunos</h3>
+    <div class="campo"><label>Cole a lista abaixo</label>
+      <textarea id="imp-texto" rows="10" class="mono" placeholder="2027001;Ana Souza;F&#10;2027002;Bruno Lima;M"></textarea>
+      <div class="ajuda">Uma linha por aluno: matrícula; nome; sexo (M, F ou O, opcional). Pode colar direto do Excel (três colunas).
+      Se a matrícula já existir, o nome e o sexo são atualizados.</div></div>
+    <div id="imp-resumo" class="ajuda"></div>
+    <div class="modal-acoes"><button class="btn sec" data-fechar>Cancelar</button><button class="btn" id="imp-ok" disabled>Importar</button></div>`, true);
+  const ta = m.querySelector('#imp-texto'), resumo = m.querySelector('#imp-resumo'), ok = m.querySelector('#imp-ok');
+  let lido = {alunos:[], erros:[]};
+  ta.oninput = () => {
+    lido = lerLista(ta.value);
+    resumo.innerHTML = `<b>${lido.alunos.length}</b> aluno(s) prontos para importar.` +
+      (lido.erros.length ? `<div style="color:var(--vermelho);margin-top:6px">${lido.erros.slice(0,5).map(esc).join('<br>')}${lido.erros.length>5?`<br>… e mais ${lido.erros.length-5}`:''}</div>` : '');
+    ok.disabled = !lido.alunos.length;
+  };
+  ok.onclick = async () => {
+    ok.disabled = true;
+    try {
+      await q(sb.from('ac_aluno').upsert(lido.alunos, {onConflict:'matricula'}));
+      fecharModal(); toast(`${lido.alunos.length} aluno(s) importado(s).`); navegar();
+    } catch (e) { toast(erroMsg(e), 'erro'); ok.disabled = false; }
+  };
+}
+
+/* ---------- Matrículas ---------- */
+async function vMatriculas(id){
+  const ofertas = (await q(sb.from('ac_turma_disciplina')
+    .select('id_turmadisciplina,vagas,ac_turma(cd_turma,descricao,semestre,turno),ac_disciplina(descricao)')))
+    .sort((a,b) => b.ac_turma.semestre.localeCompare(a.ac_turma.semestre) || porNome(a.ac_turma.descricao,b.ac_turma.descricao)
+      || porNome(a.ac_disciplina.descricao,b.ac_disciplina.descricao));
+  const grupos = new Map();
+  ofertas.forEach(o => {
+    const k = `${o.ac_turma.semestre} · ${o.ac_turma.descricao}`;
+    if (!grupos.has(k)) grupos.set(k, []);
+    grupos.get(k).push(o);
+  });
+  const atual = ofertas.find(o => String(o.id_turmadisciplina) === String(id));
+
+  let html = `<div class="cab"><div><h2>Matrículas</h2><p>Matricule alunos nas disciplinas ofertadas</p></div></div>
+    <div class="card"><div class="barra">
+      <label for="sel-oferta" style="font-weight:600;font-size:13.5px">Oferta</label>
+      <select id="sel-oferta" style="flex:1;min-width:260px"><option value="">${ofertas.length ? 'Escolha a turma e a disciplina…' : 'Nenhuma oferta cadastrada'}</option>
+      ${[...grupos].map(([k, os]) => `<optgroup label="${esc(k)}">${os.map(o =>
+        `<option value="${o.id_turmadisciplina}" ${atual===o?'selected':''}>${esc(o.ac_disciplina.descricao)}</option>`).join('')}</optgroup>`).join('')}
+      </select></div></div>`;
+
+  if (!atual) {
+    C().innerHTML = html + (ofertas.length ? '' :
+      `<div class="card card-corpo">Para matricular, crie primeiro uma <a href="#turmas">turma</a> e oferte disciplinas nela.</div>`);
+    ligarSelOferta(); return;
+  }
+
+  const [mats, alunos] = await Promise.all([
+    q(sb.from('ac_aluno_disciplina').select('id_alunodisciplina,situacao,media,aluno_matricula,ac_aluno(nome)')
+      .eq('turma_disciplina_id_turmadisciplina', atual.id_turmadisciplina)),
+    q(sb.from('ac_aluno').select('matricula,nome').order('nome'))
+  ]);
+  mats.sort((a,b) => porNome(a.ac_aluno.nome, b.ac_aluno.nome));
+  const dentro = new Set(mats.map(m => m.aluno_matricula));
+  const fora = alunos.filter(a => !dentro.has(a.matricula));
+  const restantes = atual.vagas - mats.length;
+  const pct = atual.vagas ? Math.min(100, Math.round(mats.length / atual.vagas * 100)) : 100;
+
+  html += `
+    <div class="cab" style="margin-top:6px"><div><h2 style="font-size:21px">${esc(atual.ac_disciplina.descricao)}</h2>
+      <p>${esc(atual.ac_turma.descricao)} · ${TURNOS[atual.ac_turma.turno]||''} · ${esc(atual.ac_turma.semestre)}</p></div>
+      <div class="vagas" style="min-width:280px"><span><b>${mats.length}</b> de ${atual.vagas} vagas</span>
+        <div class="trilho"><div class="ench ${restantes<=0?'cheio':''}" style="width:${pct}%"></div></div></div></div>
+    <div class="dois">
+      <div class="card"><div class="card-cab"><h3>Alunos matriculados</h3></div>
+        ${tabela([
+          {h:'Matrícula', f:m=>`<span class="mono">${esc(m.aluno_matricula)}</span>`}, {h:'Nome', f:m=>esc(m.ac_aluno.nome)},
+          {h:'Situação', f:(m,i)=>`<select data-a="situacao" data-i="${i}">${Object.entries(SITUACOES).map(([v,t])=>
+            `<option value="${v}" ${m.situacao===v?'selected':''}>${t}</option>`).join('')}</select>`},
+          {h:'Média', f:m=>m.media ?? '—', cls:'num'}],
+          mats, (m,i)=>`<button class="ico perigo" data-a="cancelar" data-i="${i}">Cancelar</button>`, 'Nenhum aluno matriculado nesta oferta.')}
+      </div>
+      <div class="card"><div class="card-cab"><h3>Matricular</h3><button class="btn peq" data-a="matricular" ${restantes<=0?'disabled':''}>Matricular marcados</button></div>
+        ${restantes <= 0 ? '<div class="card-corpo" style="color:var(--vermelho)">Sem vagas disponíveis. Aumente as vagas na turma para matricular mais alunos.</div>' : ''}
+        ${checklistHTML('chk-alunos', fora.map(a=>({v:a.matricula, t:a.nome, d:a.matricula})),
+          alunos.length ? 'Todos os alunos já estão matriculados.' : 'Nenhum aluno cadastrado. <a href="#alunos">Cadastrar alunos</a>.')}
+      </div>
+    </div>`;
+  C().innerHTML = html;
+  ligarSelOferta();
+  ligarChecklist('chk-alunos');
+  bind(C(), {
+    matricular: async () => {
+      const sel = marcados('chk-alunos');
+      if (!sel.length) return toast('Marque ao menos um aluno.', 'erro');
+      if (sel.length > restantes) return toast(`Há ${restantes} vaga(s) restante(s) e você marcou ${sel.length} aluno(s).`, 'erro');
+      try {
+        await q(sb.from('ac_aluno_disciplina').insert(sel.map(m => ({aluno_matricula:m, turma_disciplina_id_turmadisciplina:atual.id_turmadisciplina}))));
+        toast(`${sel.length} matrícula(s) realizada(s).`); navegar();
+      } catch (e) { toast(erroMsg(e), 'erro'); }
+    },
+    situacao: async (i, el) => {
+      try {
+        await q(sb.from('ac_aluno_disciplina').update({situacao: el.value}).eq('id_alunodisciplina', mats[i].id_alunodisciplina));
+        mats[i].situacao = el.value; toast('Situação atualizada.');
+      } catch (e) { el.value = mats[i].situacao; toast(erroMsg(e), 'erro'); }
+    },
+    cancelar: i => excluir(`Cancelar a matrícula de ${mats[i].ac_aluno.nome} nesta disciplina? As notas lançadas nessa matrícula também serão apagadas.`,
+      () => q(sb.from('ac_aluno_disciplina').delete().eq('id_alunodisciplina', mats[i].id_alunodisciplina)), 'Matrícula cancelada.')
+  });
+}
+function ligarSelOferta(){
+  $('#sel-oferta').onchange = e => location.hash = e.target.value ? '#matriculas/' + e.target.value : '#matriculas';
+}
+
+/* =========================================================
+   Navegação
+   ========================================================= */
+const ROTAS = {inicio:vInicio, cursos:vCursos, disciplinas:vDisciplinas, grades:vGrades, grade:vGrade,
+  turmas:vTurmas, turma:vTurma, alunos:vAlunos, matriculas:vMatriculas};
+const MENU = {grade:'grades', turma:'turmas'};
+
+async function navegar(){
+  if ($('#app').hidden) return;
+  const [rota, id] = (location.hash.slice(1) || 'inicio').split('/');
+  const fn = ROTAS[rota] || vInicio;
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('ativo', a.dataset.r === (MENU[rota] || (ROTAS[rota] ? rota : 'inicio'))));
+  if (!C().innerHTML) C().innerHTML = '<div class="carregando">Carregando…</div>';
+  try { await fn(id); }
+  catch (e) { C().innerHTML = `<div class="card card-corpo" style="color:var(--vermelho)">${esc(erroMsg(e))}</div>`; }
+}
+window.addEventListener('hashchange', () => { C().innerHTML = ''; navegar(); });
+
+/* =========================================================
+   Autenticação
+   ========================================================= */
+function mostrar(tela){
+  ['#tela-login', '#tela-negado', '#app'].forEach(s => $(s).hidden = s !== tela);
+}
+function avisoLogin(msg, erro=false){
+  const a = $('#login-aviso');
+  a.hidden = !msg; a.textContent = msg || ''; a.classList.toggle('erro', erro);
+}
+function traduzAuth(e){
+  const m = (e && e.message) || '';
+  if (/invalid login/i.test(m)) return 'E-mail ou senha incorretos.';
+  if (/not confirmed/i.test(m)) return 'Confirme seu e-mail pelo link que enviamos antes de entrar.';
+  if (/already registered/i.test(m)) return 'Este e-mail já tem cadastro. Use "Entrar" ou "Esqueci a senha".';
+  if (/rate limit|security purposes/i.test(m)) return 'Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.';
+  if (/password/i.test(m) && /6/.test(m)) return 'A senha precisa ter pelo menos 6 caracteres.';
+  return m || 'Não foi possível concluir.';
+}
+const urlRetorno = () => location.origin + location.pathname;
+
+let modoRecuperacao = false, usuarioAtual = null;
+async function aplicarSessao(sessao){
+  if (modoRecuperacao) return;
+  if (!sessao) { usuarioAtual = null; mostrar('#tela-login'); return; }
+  if (usuarioAtual === sessao.user.id && !$('#app').hidden) return;   // evita recarregar ao voltar para a aba
+  usuarioAtual = sessao.user.id;
+  const {data: ok, error} = await sb.rpc('ac_is_professor');
+  if (error || !ok) {
+    $('#negado-email').textContent = sessao.user.email;
+    mostrar('#tela-negado'); return;
+  }
+  $('#usuario-email').textContent = sessao.user.email;
+  mostrar('#app');
+  navegar();
+}
+
+$('#form-login').onsubmit = async e => {
+  e.preventDefault();
+  avisoLogin('');
+  const b = $('#l-entrar'); b.disabled = true;
+  const {error} = await sb.auth.signInWithPassword({email: $('#l-email').value.trim(), password: $('#l-senha').value});
+  b.disabled = false;
+  if (error) avisoLogin(traduzAuth(error), true);
+};
+$('#l-primeiro').onclick = async () => {
+  const email = $('#l-email').value.trim(), senha = $('#l-senha').value;
+  if (!email || senha.length < 6) return avisoLogin('Preencha o e-mail e escolha uma senha com pelo menos 6 caracteres; depois clique em "Primeiro acesso".', true);
+  const {data, error} = await sb.auth.signUp({email, password: senha, options:{emailRedirectTo: urlRetorno()}});
+  if (error) return avisoLogin(traduzAuth(error), true);
+  if (data.session) return;  // confirmação de e-mail desativada no projeto: já entra
+  avisoLogin('Cadastro criado. Abra o e-mail de confirmação que enviamos e clique no link; depois volte aqui e entre com sua senha.');
+};
+$('#l-esqueci').onclick = async () => {
+  const email = $('#l-email').value.trim();
+  if (!email) return avisoLogin('Digite seu e-mail e clique de novo em "Esqueci a senha".', true);
+  const {error} = await sb.auth.resetPasswordForEmail(email, {redirectTo: urlRetorno()});
+  if (error) return avisoLogin(traduzAuth(error), true);
+  avisoLogin('Se o e-mail estiver cadastrado, você vai receber um link para criar uma nova senha.');
+};
+$('#l-salvar-senha').onclick = async () => {
+  const senha = $('#l-nova').value;
+  if (senha.length < 6) return avisoLogin('A nova senha precisa ter pelo menos 6 caracteres.', true);
+  const {error} = await sb.auth.updateUser({password: senha});
+  if (error) return avisoLogin(traduzAuth(error), true);
+  modoRecuperacao = false;
+  $('#nova-senha').hidden = true; $('#login-campos').hidden = false;
+  avisoLogin('');
+  toast('Senha alterada.');
+  const {data} = await sb.auth.getSession();
+  aplicarSessao(data.session);
+};
+const sair = async () => { await sb.auth.signOut(); C().innerHTML = ''; mostrar('#tela-login'); };
+$('#sair').onclick = sair;
+$('#negado-sair').onclick = sair;
+
+sb.auth.onAuthStateChange((evento, sessao) => {
+  if (evento === 'PASSWORD_RECOVERY') {
+    modoRecuperacao = true;
+    mostrar('#tela-login');
+    $('#login-campos').hidden = true; $('#nova-senha').hidden = false;
+    avisoLogin('Digite sua nova senha.');
+    return;
+  }
+  if (evento === 'SIGNED_IN' || evento === 'SIGNED_OUT' || evento === 'INITIAL_SESSION') {
+    setTimeout(() => aplicarSessao(sessao), 0);   // fora do callback, como recomenda o supabase-js
+  }
+});
+</script>
+</body>
+</html>
