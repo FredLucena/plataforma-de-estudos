@@ -4,9 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sistema Acadêmico · Prof. Fred Lucena</title>
+<script>
+  (function(){ var t=null; try{ t=localStorage.getItem('ac_tema'); }catch(e){}
+    if(!t) t = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'escuro' : 'claro';
+    document.documentElement.dataset.tema = t; })();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{
+  --titulo:#1e3a5f; --card:#fff; --cab-th:#fbfaf6; --hover:#fcfbf8; --linha-suave:#f0ece2; --borda-input:#cfd6e0; --trilho:#eee8da; --nav-bg:#1e3a5f; --link:#2b4c78;
   --navy:#1e3a5f; --navy-2:#2b4c78; --navy-claro:#e8eef6;
   --creme:#f7f5ef; --linha:#e3ddd0; --texto:#1f2633; --suave:#677184;
   --ambar:#9a6a12; --verde:#1f7a4d; --verde-claro:#e5f4ec; --vermelho:#b3261e; --vermelho-claro:#fbeaea;
@@ -15,31 +21,31 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--texto);background:var(--creme)}
-h1,h2,h3{font-family:Georgia,"Times New Roman",serif;color:var(--navy);margin:0;font-weight:700}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;color:var(--titulo);margin:0;font-weight:700}
 button,input,select,textarea{font:inherit;color:inherit}
-a{color:var(--navy-2)}
+a{color:var(--link)}
 [hidden]{display:none!important}
 
 /* ---------- Login ---------- */
 #tela-login{min-height:100%;display:grid;place-items:center;padding:24px}
-.login-box{width:100%;max-width:380px;background:#fff;border:1px solid var(--linha);border-radius:14px;box-shadow:var(--sombra);padding:32px}
+.login-box{width:100%;max-width:380px;background:var(--card);border:1px solid var(--linha);border-radius:14px;box-shadow:var(--sombra);padding:32px}
 .login-box h1{font-size:26px;margin-bottom:4px}
 .login-box .sub{color:var(--suave);margin:0 0 22px}
 .login-box label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
 .login-box input{width:100%}
 .login-links{display:flex;justify-content:space-between;margin-top:14px;font-size:13px}
-.login-links button{background:none;border:0;color:var(--navy-2);cursor:pointer;padding:0;text-decoration:underline}
-.aviso{margin-top:14px;padding:10px 12px;border-radius:8px;font-size:13.5px;background:var(--navy-claro);color:var(--navy)}
+.login-links button{background:none;border:0;color:var(--link);cursor:pointer;padding:0;text-decoration:underline}
+.aviso{margin-top:14px;padding:10px 12px;border-radius:8px;font-size:13.5px;background:var(--navy-claro);color:var(--titulo)}
 .aviso.erro{background:var(--vermelho-claro);color:var(--vermelho)}
 
 /* ---------- Layout ---------- */
 #app{display:grid;grid-template-columns:232px 1fr;min-height:100%}
-nav{background:var(--navy);color:#dfe7f2;display:flex;flex-direction:column;padding:20px 12px;position:sticky;top:0;height:100vh}
+nav{background:var(--nav-bg);color:#dfe7f2;display:flex;flex-direction:column;padding:20px 12px;position:sticky;top:0;height:100vh}
 nav .marca{font-family:Georgia,serif;font-size:19px;color:#fff;padding:4px 10px 18px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:12px}
 nav .marca small{display:block;font-family:system-ui,sans-serif;font-size:12px;color:#a9b8cc;margin-top:2px}
 nav a{display:flex;align-items:center;gap:10px;color:#dfe7f2;text-decoration:none;padding:9px 12px;border-radius:8px;margin:1px 0}
 nav a:hover{background:rgba(255,255,255,.08)}
-nav a.ativo{background:#fff;color:var(--navy);font-weight:600}
+nav a.ativo{background:var(--card);color:var(--titulo);font-weight:600}
 nav .grupo{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8fa3bd;margin:14px 12px 4px}
 nav .rodape-nav{margin-top:auto;font-size:12.5px;color:#a9b8cc;padding:12px;border-top:1px solid rgba(255,255,255,.12)}
 nav .rodape-nav button{margin-top:8px;width:100%;background:transparent;border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:8px;padding:7px;cursor:pointer}
@@ -53,48 +59,48 @@ footer{color:var(--suave);font-size:12.5px;text-align:center;padding:24px 0 4px}
 .cab p{margin:4px 0 0;color:var(--suave)}
 .cab-acoes{display:flex;gap:8px;flex-wrap:wrap}
 .voltar{display:inline-block;margin-bottom:8px;font-size:13.5px;text-decoration:none}
-.card{background:#fff;border:1px solid var(--linha);border-radius:var(--raio);box-shadow:var(--sombra);margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--linha);border-radius:var(--raio);box-shadow:var(--sombra);margin-bottom:18px}
 .card-cab{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--linha)}
 .card-cab h3{font-size:17px}
 .card-corpo{padding:16px 18px}
 .btn{background:var(--navy);color:#fff;border:0;border-radius:8px;padding:9px 16px;cursor:pointer;font-weight:600;white-space:nowrap}
 .btn:hover{background:var(--navy-2)}
 .btn:disabled{opacity:.55;cursor:default}
-.btn.sec{background:#fff;color:var(--navy);border:1px solid #c9d3e1}
+.btn.sec{background:var(--card);color:var(--titulo);border:1px solid var(--borda-input)}
 .btn.sec:hover{background:var(--navy-claro)}
 .btn.peq{padding:6px 12px;font-size:13.5px}
-input,select,textarea{border:1px solid #cfd6e0;border-radius:8px;padding:8px 10px;background:#fff;outline:none}
+input,select,textarea{border:1px solid var(--borda-input);border-radius:8px;padding:8px 10px;background:var(--card);outline:none}
 input:focus,select:focus,textarea:focus{border-color:var(--navy-2);box-shadow:0 0 0 3px rgba(43,76,120,.15)}
 .busca{width:100%;max-width:320px}
 .barra{display:flex;gap:10px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--linha);flex-wrap:wrap}
 table{width:100%;border-collapse:collapse}
-th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--suave);font-weight:600;padding:10px 18px;border-bottom:1px solid var(--linha);background:#fbfaf6}
-td{padding:10px 18px;border-bottom:1px solid #f0ece2;vertical-align:middle}
+th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--suave);font-weight:600;padding:10px 18px;border-bottom:1px solid var(--linha);background:var(--cab-th)}
+td{padding:10px 18px;border-bottom:1px solid var(--linha-suave);vertical-align:middle}
 tr:last-child td{border-bottom:0}
-tbody tr:hover td{background:#fcfbf8}
+tbody tr:hover td{background:var(--hover)}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 td.acoes{text-align:right;white-space:nowrap;width:1%}
 td.vazio{text-align:center;color:var(--suave);padding:28px}
-.ico{background:none;border:1px solid transparent;border-radius:6px;cursor:pointer;padding:4px 8px;color:var(--navy-2);font-size:13.5px}
+.ico{background:none;border:1px solid transparent;border-radius:6px;cursor:pointer;padding:4px 8px;color:var(--link);font-size:13.5px}
 .ico:hover{background:var(--navy-claro)}
 .ico.perigo{color:var(--vermelho)}
 .ico.perigo:hover{background:var(--vermelho-claro)}
 .mono{font-family:ui-monospace,Consolas,monospace;font-size:13.5px}
-.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--navy-claro);color:var(--navy)}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--navy-claro);color:var(--titulo)}
 .tag.ap{background:var(--verde-claro);color:var(--verde)}
 .tag.rp{background:var(--vermelho-claro);color:var(--vermelho)}
 .grade-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;margin-bottom:22px}
-.stat{background:#fff;border:1px solid var(--linha);border-radius:var(--raio);padding:16px 18px;text-decoration:none;color:inherit;box-shadow:var(--sombra);display:block}
-.stat:hover{border-color:#b9c6d8}
-.stat b{display:block;font-family:Georgia,serif;font-size:32px;color:var(--navy);line-height:1.1}
+.stat{background:var(--card);border:1px solid var(--linha);border-radius:var(--raio);padding:16px 18px;text-decoration:none;color:inherit;box-shadow:var(--sombra);display:block}
+.stat:hover{border-color:var(--borda-input)}
+.stat b{display:block;font-family:Georgia,serif;font-size:32px;color:var(--titulo);line-height:1.1}
 .stat span{color:var(--suave);font-size:13.5px}
 .dois{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;align-items:start}
 .checklist{max-height:360px;overflow:auto;border-top:1px solid var(--linha)}
-.checklist label{display:flex;gap:10px;align-items:center;padding:8px 18px;border-bottom:1px solid #f3efe6;cursor:pointer}
-.checklist label:hover{background:#fcfbf8}
+.checklist label{display:flex;gap:10px;align-items:center;padding:8px 18px;border-bottom:1px solid var(--linha-suave);cursor:pointer}
+.checklist label:hover{background:var(--hover)}
 .checklist small{color:var(--suave)}
 .vagas{display:flex;align-items:center;gap:12px;font-size:14px}
-.vagas .trilho{flex:1;height:8px;border-radius:99px;background:#eee8da;overflow:hidden;min-width:120px}
+.vagas .trilho{flex:1;height:8px;border-radius:99px;background:var(--trilho);overflow:hidden;min-width:120px}
 .vagas .ench{height:100%;background:var(--navy-2)}
 .vagas .ench.cheio{background:var(--vermelho)}
 .passos{margin:0;padding-left:20px;color:var(--suave)}
@@ -103,7 +109,7 @@ td.vazio{text-align:center;color:var(--suave);padding:28px}
 
 /* ---------- Modal ---------- */
 #modal{position:fixed;inset:0;background:rgba(15,25,40,.45);display:grid;place-items:center;padding:20px;z-index:50}
-.modal-box{background:#fff;border-radius:14px;width:100%;max-width:460px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,.25);max-height:90vh;overflow:auto}
+.modal-box{background:var(--card);border-radius:14px;width:100%;max-width:460px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,.25);max-height:90vh;overflow:auto}
 .modal-box.largo{max-width:640px}
 .modal-box h3{font-size:20px;margin-bottom:14px}
 .campo{margin-bottom:12px}
@@ -118,6 +124,23 @@ td.vazio{text-align:center;color:var(--suave);padding:28px}
 .toast.erro{background:var(--vermelho)}
 @keyframes ent{from{transform:translateY(8px);opacity:0}}
 
+/* ---------- Modo escuro ---------- */
+html[data-tema="escuro"]{
+  color-scheme:dark;
+  --titulo:#cfe0f5; --card:#172231; --cab-th:#1a2636; --hover:#1d2a3b; --linha-suave:#223044; --borda-input:#34435a;
+  --trilho:#2a3647; --nav-bg:#0b111a; --link:#8db6e8;
+  --navy:#335f96; --navy-2:#4474b0; --navy-claro:#22344d;
+  --creme:#0f1621; --linha:#2a3647; --texto:#e3e8ef; --suave:#9aa6b6;
+  --verde:#6fd6a3; --verde-claro:#173b2b; --vermelho:#ff8f86; --vermelho-claro:#3b1e1e;
+  --sombra:0 1px 2px rgba(0,0,0,.35);
+}
+html[data-tema="escuro"] .toast.erro{background:#8f2a22}
+html[data-tema="escuro"] nav a.ativo{background:#22344d;color:#fff}
+.preferencias{display:flex;gap:6px;margin-top:8px}
+nav .rodape-nav .preferencias button{margin:0;flex:1;font-size:12.5px;padding:6px 4px}
+.cantinho{position:fixed;top:14px;right:14px;display:flex;gap:6px;z-index:40}
+.cantinho button{background:var(--card);color:var(--titulo);border:1px solid var(--borda-input);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:13px}
+
 @media (max-width:860px){
   #app{grid-template-columns:1fr}
   nav{position:static;height:auto;flex-direction:row;flex-wrap:wrap;gap:2px;padding:10px}
@@ -125,6 +148,7 @@ td.vazio{text-align:center;color:var(--suave);padding:28px}
   nav .rodape-nav{margin:0 0 0 auto;border:0;padding:0;display:flex;align-items:center;gap:8px}
   nav .rodape-nav span{display:none}
   nav .rodape-nav button{margin:0;width:auto}
+  nav .rodape-nav .preferencias{margin:0}
   main{padding:20px 14px}
   .dois{grid-template-columns:1fr}
   th,td{padding:9px 10px}
@@ -181,13 +205,17 @@ td.vazio{text-align:center;color:var(--suave);padding:28px}
     <a href="#turmas" data-r="turmas">Turmas e ofertas</a>
     <a href="#alunos" data-r="alunos">Alunos</a>
     <a href="#matriculas" data-r="matriculas">Matrículas</a>
-    <div class="rodape-nav"><span id="usuario-email"></span><button id="sair">Sair</button></div>
+    <div class="rodape-nav"><span id="usuario-email"></span>
+      <div class="preferencias"><button type="button" class="bt-tela" title="Tela inteira">⛶ Tela inteira</button><button type="button" class="bt-tema" title="Alternar modo escuro">☾ Escuro</button></div>
+      <button id="sair">Sair</button></div>
   </nav>
   <main>
     <div id="conteudo"></div>
     <footer>Desenvolvido por Prof. Fred Lucena em 2026</footer>
   </main>
 </div>
+
+<div class="cantinho" id="cantinho"><button type="button" class="bt-tela" title="Tela inteira">⛶ Tela inteira</button><button type="button" class="bt-tema" title="Alternar modo escuro">☾ Escuro</button></div>
 
 <div id="modal" hidden></div>
 <div id="toasts"></div>
@@ -729,10 +757,36 @@ async function navegar(){
 window.addEventListener('hashchange', () => { C().innerHTML = ''; navegar(); });
 
 /* =========================================================
+   Tela inteira e modo escuro
+   ========================================================= */
+function atualizarPreferencias(){
+  const escuro = document.documentElement.dataset.tema === 'escuro';
+  const cheia = !!document.fullscreenElement;
+  document.querySelectorAll('.bt-tema').forEach(b => b.textContent = escuro ? '☀ Claro' : '☾ Escuro');
+  document.querySelectorAll('.bt-tela').forEach(b => b.textContent = cheia ? '⛶ Sair da tela' : '⛶ Tela inteira');
+  $('#cantinho').hidden = !$('#app').hidden;
+}
+document.querySelectorAll('.bt-tema').forEach(b => b.onclick = () => {
+  const novo = document.documentElement.dataset.tema === 'escuro' ? 'claro' : 'escuro';
+  document.documentElement.dataset.tema = novo;
+  try { localStorage.setItem('ac_tema', novo); } catch (e) {}
+  atualizarPreferencias();
+});
+document.querySelectorAll('.bt-tela').forEach(b => b.onclick = async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch (e) { toast('O navegador não permitiu a tela inteira. Tente a tecla F11.', 'erro'); }
+});
+document.addEventListener('fullscreenchange', atualizarPreferencias);
+if (!document.fullscreenEnabled) document.querySelectorAll('.bt-tela').forEach(b => b.hidden = true);
+
+/* =========================================================
    Autenticação
    ========================================================= */
 function mostrar(tela){
   ['#tela-login', '#tela-negado', '#app'].forEach(s => $(s).hidden = s !== tela);
+  atualizarPreferencias();
 }
 function avisoLogin(msg, erro=false){
   const a = $('#login-aviso');
@@ -816,6 +870,7 @@ sb.auth.onAuthStateChange((evento, sessao) => {
     setTimeout(() => aplicarSessao(sessao), 0);   // fora do callback, como recomenda o supabase-js
   }
 });
+atualizarPreferencias();
 </script>
 </body>
 </html>
