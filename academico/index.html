@@ -507,7 +507,7 @@ async function vGrade(id){
   const todas = await q(sb.from('ac_disciplina').select('cd_disciplina,descricao,ch').order('descricao'));
   const nPer = g.ac_curso.qtdperiodos;
   const naGrade = g.ac_disciplina_grade.map(x => Object.assign({periodo: x.periodo}, x.ac_disciplina))
-    .sort((a,b) => (a.periodo ?? 99) - (b.periodo ?? 99) || porNome(a.descricao, b.descricao));
+    .sort((a,b) => (a.periodo ?? 99) - (b.periodo ?? 99) || a.cd_disciplina.localeCompare(b.cd_disciplina, 'pt-BR', {numeric:true}));
   const ids = new Set(naGrade.map(d => d.cd_disciplina));
   const fora = todas.filter(d => !ids.has(d.cd_disciplina));
   const ch = naGrade.reduce((s,d) => s + d.ch, 0);
