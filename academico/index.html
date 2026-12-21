@@ -107,7 +107,7 @@ td.vazio{text-align:center;color:var(--suave);padding:28px}
 .passos li{margin:4px 0}
 .carregando{color:var(--suave);padding:30px 0}
 .opcoes-ed{display:flex;flex-direction:column;gap:8px}
-.opcao-ed{display:grid;grid-template-columns:auto 28px 1fr auto;gap:8px;align-items:center}
+.opcao-ed{display:grid;grid-template-columns:auto 28px 1fr;gap:8px;align-items:center}
 .opcao-ed .letra{font-weight:700;color:var(--titulo);text-align:center}
 .opcao-ed input[type=radio]{width:18px;height:18px;accent-color:var(--verde)}
 .questao-item{padding:14px 18px;border-bottom:1px solid var(--linha-suave);display:grid;grid-template-columns:32px 1fr auto;gap:10px}
@@ -807,12 +807,14 @@ function ligarSelOferta(){
    Avaliações
    ========================================================= */
 const cortar = (t, n) => { t = String(t ?? ''); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
-const LETRAS = 'ABCDEFGHIJ';
+const LETRAS = 'ABCDE';
 
 /* ---------- Editor de questão (modal) ---------- */
 function abrirQuestao(questao, aposSalvar){
   const ops = questao ? [...questao.ac_opcao].sort((a,b) => a.opcao.localeCompare(b.opcao)).map(o => o.descricao)
-                      : ['', '', '', ''];
+                      : ['', '', '', '', ''];
+  while (ops.length < 5) ops.push('');   // sempre 5 opções: A a E
+  ops.length = 5;
   let correta = questao ? Math.max(0, [...questao.ac_opcao].sort((a,b)=>a.opcao.localeCompare(b.opcao)).findIndex(o => o.opcao === questao.resposta)) : -1;
   const usos = questao ? cnt(questao.ac_avaliacao_questao) : 0;
 
@@ -820,9 +822,8 @@ function abrirQuestao(questao, aposSalvar){
     <form id="f-questao">
       <div class="campo"><label>Enunciado</label>
         <textarea name="enunciado" rows="4" maxlength="1000" required>${esc(questao ? questao.descricao : '')}</textarea></div>
-      <div class="campo"><label>Opções <span style="font-weight:400;color:var(--suave)">· marque a correta</span></label>
-        <div class="opcoes-ed" id="opcoes-ed"></div>
-        <button type="button" class="btn sec peq" id="add-opcao" style="margin-top:10px">+ Adicionar opção</button></div>
+      <div class="campo"><label>Opções A a E <span style="font-weight:400;color:var(--suave)">· marque a única correta</span></label>
+        <div class="opcoes-ed" id="opcoes-ed"></div></div>
       ${usos > 1 ? `<div class="ajuda">Esta questão está em ${usos} avaliações; a alteração vale para todas.</div>` : ''}
       <div class="modal-acoes"><button type="button" class="btn sec" data-fechar>Cancelar</button><button class="btn">Salvar questão</button></div>
     </form>`, true);
@@ -833,18 +834,10 @@ function abrirQuestao(questao, aposSalvar){
     lista.innerHTML = ops.map((t, k) => `<div class="opcao-ed">
       <input type="radio" name="correta" value="${k}" ${k===correta?'checked':''} title="Resposta correta">
       <span class="letra">${LETRAS[k]}</span>
-      <input type="text" maxlength="300" required value="${esc(t)}" placeholder="Texto da opção ${LETRAS[k]}">
-      <button type="button" class="ico perigo" data-rem="${k}" ${ops.length<=2?'disabled':''} title="Remover opção">✕</button></div>`).join('');
+      <input type="text" maxlength="300" required value="${esc(t)}" placeholder="Texto da opção ${LETRAS[k]}"></div>`).join('');
     lista.querySelectorAll('input[type=radio]').forEach(r => r.onchange = () => correta = Number(r.value));
-    lista.querySelectorAll('[data-rem]').forEach(b => b.onclick = () => {
-      ler(); const k = Number(b.dataset.rem); ops.splice(k, 1);
-      if (correta === k) correta = -1; else if (correta > k) correta--;
-      desenhar();
-    });
-    m.querySelector('#add-opcao').disabled = ops.length >= 10;
   }
   desenhar();
-  m.querySelector('#add-opcao').onclick = () => { ler(); if (ops.length < 10) { ops.push(''); desenhar(); lista.querySelector('.opcao-ed:last-child input[type=text]').focus(); } };
 
   const f = m.querySelector('form');
   f.onsubmit = async e => {
@@ -870,13 +863,13 @@ const SELECT_QUESTAO = 'id_questao,descricao,resposta,ac_opcao(opcao,descricao),
 async function vQuestoes(){
   const linhas = await q(sb.from('ac_questao').select(SELECT_QUESTAO).order('id_questao', {ascending:false}));
   C().innerHTML = `
-    <div class="cab"><div><h2>Banco de questões</h2><p>Questões de múltipla escolha, reutilizáveis em várias avaliações</p></div>
+    <div class="cab"><div><h2>Banco de questões</h2><p>Questões de múltipla escolha com 5 opções (A a E), reutilizáveis em várias avaliações</p></div>
       <div class="cab-acoes"><button class="btn" data-a="novo">+ Nova questão</button></div></div>
     <div class="card">
       <div class="barra"><input class="busca" id="busca" placeholder="Buscar no enunciado…"><span style="color:var(--suave);font-size:13.5px">${linhas.length} questão(ões)</span></div>
       ${tabela([
         {h:'Nº', f:r=>r.id_questao, cls:'num mono'}, {h:'Enunciado', f:r=>esc(cortar(r.descricao, 140))},
-        {h:'Opções', f:r=>r.ac_opcao.length, cls:'num'}, {h:'Resposta', f:r=>`<span class="tag ap">${esc(r.resposta)}</span>`},
+        {h:'Resposta', f:r=>`<span class="tag ap">${esc(r.resposta)}</span>`},
         {h:'Em avaliações', f:r=>cnt(r.ac_avaliacao_questao), cls:'num'}],
         linhas, (r,i) => btnEd(i) + btnEx(i), 'Nenhuma questão cadastrada.')}
     </div>`;
