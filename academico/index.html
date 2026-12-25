@@ -1911,7 +1911,24 @@ const posResposta = (i, k) => {
   return [OMR.resp.x0 + col * OMR.resp.colW + OMR.resp.rotW + k * OMR.resp.dx, OMR.resp.y0 + lin * OMR.resp.dy];
 };
 const soDigitos = t => String(t || '').replace(/\D/g, '');
-const codigoQR = (aval, ciclo, nq, nd) => `ACAD1|${aval}|${ciclo}|${nq}|${nd}`;
+
+/* Versões da prova: mesma avaliação e mesma ordem de questões; muda só a posição das alternativas.
+   A ordem é calculada (sempre igual) a partir da avaliação e da questão, então a correção recupera o gabarito pela versão do QR Code.
+   Versão 1 = ordem original. Nas versões 2 a 4, a resposta correta de cada questão fica numa letra diferente das outras versões. */
+function hashTexto(t){ let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function geradorDe(semente){ return () => { semente = semente + 0x6D2B79F5 | 0; let t = Math.imul(semente ^ semente >>> 15, 1 | semente); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function embaralhar(lista, rnd){ const a = lista.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function ordemOpcoes(idAval, x, versao){        // letras originais na ordem em que são impressas (posição k = letra 'ABCDE'[k])
+  const orig = LETRAS.split('');
+  if (!versao || versao <= 1 || !orig.includes(x.resposta)) return orig;
+  const pc = orig.indexOf(x.resposta);
+  const alvos = embaralhar([0, 1, 2, 3, 4].filter(k => k !== pc), geradorDe(hashTexto(`ACAD|${idAval}|${x.id_questao}`)));
+  const alvo = alvos[versao - 2];
+  const distr = embaralhar(orig.filter(l => l !== x.resposta), geradorDe(hashTexto(`ACAD|${idAval}|${x.id_questao}|${versao}`)));
+  let j = 0; return orig.map((_, k) => k === alvo ? x.resposta : distr[j++]);
+}
+const respostaVersao = (idAval, x, versao) => LETRAS[ordemOpcoes(idAval, x, versao).indexOf(x.resposta)];
+const codigoQR = (aval, ciclo, nq, nd, versao) => `ACAD1|${aval}|${ciclo}|${nq}|${nd}|${versao || 1}`;
 
 /* Dados de uma avaliação para impressão e correção (questões na mesma ordem da tela) */
 async function dadosAvaliacao(idAval){
@@ -1929,10 +1946,10 @@ async function dadosAvaliacao(idAval){
 }
 
 /* ---------- Folha de respostas (SVG em mm) ---------- */
-function svgFolha(D){
+function svgFolha(D, versao = 1, totalVersoes = 1){
   const {a, questoes, nd} = D, nq = questoes.length;
   const ies = a.ac_disciplina && a.ac_disciplina.ac_instituicao;
-  const qr = qrcode(0, 'M'); qr.addData(codigoQR(a.id_avaliacao, a.ciclo, nq, nd)); qr.make();
+  const qr = qrcode(0, 'M'); qr.addData(codigoQR(a.id_avaliacao, a.ciclo, nq, nd, versao)); qr.make();
   const n = qr.getModuleCount(), mod = OMR.qr.lado / (n + 8);
   let qrRects = '';
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++)
@@ -1945,10 +1962,11 @@ function svgFolha(D){
     ${t(14, 28.5, `${a.descricao} · ${a.ciclo}º ciclo · ${nq} questão(ões)`, 'font-size="3.6"')}
     ${t(14, 37, 'Nome: ________________________________________________', 'font-size="3.6"')}
     ${t(14, 44, 'Turma: ____________________     Data: ____/____/______', 'font-size="3.6"')}
-    ${t(150, 17, 'Prof. Fred Lucena', 'font-size="3" fill="#555"')}
+    ${t(totalVersoes > 1 ? 120 : 150, 17, 'Prof. Fred Lucena', 'font-size="3" fill="#555"')}
+    ${totalVersoes > 1 ? `<rect x="160" y="10" width="36" height="16" rx="2" fill="none" stroke="#000" stroke-width="0.6"/>${t(178, 16.2, 'VERSÃO', 'font-size="3" text-anchor="middle" font-weight="700"')}${t(178, 23.6, versao, 'font-size="7.5" text-anchor="middle" font-weight="700"')}` : ''}
     <g fill="#000">${OMR.fid.map(([x, y]) => `<rect x="${x}" y="${y}" width="${OMR.fidLado}" height="${OMR.fidLado}"/>`).join('')}</g>
     <g fill="#000">${qrRects}</g>
-    ${t(OMR.qr.x + OMR.qr.lado / 2, OMR.qr.y + OMR.qr.lado + 4, `Avaliação ${a.id_avaliacao} · ${a.ciclo}º ciclo`, 'font-size="2.8" text-anchor="middle"')}
+    ${t(OMR.qr.x + OMR.qr.lado / 2, OMR.qr.y + OMR.qr.lado + 4, `Avaliação ${a.id_avaliacao} · ${a.ciclo}º ciclo${totalVersoes > 1 ? ` · versão ${versao}` : ''}`, 'font-size="2.8" text-anchor="middle"')}
     ${t(24, 62.5, 'MATRÍCULA — escreva só os números e marque um dígito por coluna', 'font-size="3" font-weight="700"')}`;
   for (let c = 0; c < nd; c++) {
     const [x] = posDigito(c, 0);
@@ -1976,31 +1994,46 @@ function svgFolha(D){
 }
 
 /* ---------- Impressão: prova + folha, ou só folhas ---------- */
-async function imprimirProva(idAval, {soFolhas = false, copias = 1} = {}){
+async function imprimirProva(idAval, {soFolhas = false, copias = 1, versoes = 4, gabarito = false} = {}){
   const janela = window.open('', '_blank');
   if (!janela) return toast('O navegador bloqueou a nova janela. Permita pop-ups para este site e tente de novo.', 'erro');
   janela.document.write('<p style="font-family:sans-serif;padding:20px">Gerando a prova…</p>');
   try {
+    versoes = Math.min(4, Math.max(1, Number(versoes) || 1));
     await carregar(LIB_QRGEN);
     const D = await dadosAvaliacao(idAval);
     if (!D.questoes.length) throw {message: 'Esta avaliação ainda não tem questões.'};
     if (D.questoes.length > OMR.maxQuestoes) throw {message: `A folha de respostas comporta até ${OMR.maxQuestoes} questões.`};
     const {a, questoes} = D, ies = a.ac_disciplina.ac_instituicao;
-    const folha = `<section class="folha">${svgFolha(D)}</section>`;
-    const prova = soFolhas ? '' : `<section class="prova">
+    const pts = p => `${String(p).replace('.', ',')} pt${p === 1 ? '' : 's'}`;
+    const selo = v => versoes > 1 ? `<span class="selo">VERSÃO ${v}</span>` : '';
+    const prova = v => `<section class="prova">
       <header><div><b>${esc(ies ? ies.nome : '')}</b><br>${esc(a.disciplina_cd_disciplina)} · ${esc(a.ac_disciplina.descricao)}</div>
-        <div style="text-align:right"><b>${esc(a.descricao)}</b><br>${a.ciclo}º ciclo · Prof. Fred Lucena</div></header>
+        <div style="text-align:right">${selo(v)}<b>${esc(a.descricao)}</b><br>${a.ciclo}º ciclo · Prof. Fred Lucena</div></header>
       <div class="ident"><span>Nome: ______________________________________________</span><span>Matrícula: ________________</span><span>Data: ___/___/______</span></div>
-      <p class="instr">Leia com atenção. Marque suas respostas na <b>folha de respostas</b>, na última página. Cada questão tem uma única alternativa correta.</p>
-      ${questoes.map((x, i) => `<div class="questao"><p><b>${i + 1}.</b> ${esc(x.descricao).replace(/\n/g, '<br>')} <span class="pts">(${String(x.peso).replace('.', ',')} pt${x.peso === 1 ? '' : 's'})</span></p>
-        <ol type="a">${x.ac_opcao.map(o => `<li>${esc(o.descricao)}</li>`).join('')}</ol></div>`).join('')}
+      <p class="instr">Leia com atenção. Marque suas respostas na <b>folha de respostas</b>${versoes > 1 ? ` da <b>versão ${v}</b>` : ''}, na última página. Cada questão tem uma única alternativa correta.</p>
+      ${questoes.map((x, i) => {
+        const ordem = ordemOpcoes(a.id_avaliacao, x, v);
+        return `<div class="questao"><p><b>${i + 1}.</b> ${esc(x.descricao).replace(/\n/g, '<br>')} <span class="pts">(${pts(x.peso)})</span></p>
+        <ol type="a">${ordem.map(l => { const o = x.ac_opcao.find(op => op.opcao === l); return `<li>${esc(o ? o.descricao : '')}</li>`; }).join('')}</ol></div>`; }).join('')}
     </section>`;
+    const folha = v => `<section class="folha">${svgFolha(D, v, versoes)}</section>`;
+    let corpo = '';
+    for (let v = 1; v <= versoes; v++)
+      corpo += soFolhas ? Array.from({length: Math.max(1, copias)}, () => folha(v)).join('') : prova(v) + folha(v);
+    if (gabarito) corpo += `<section class="prova gabarito"><h2>Gabarito — USO DO PROFESSOR</h2>
+      <p>${esc(a.descricao)} · ${a.ciclo}º ciclo · ${esc(a.disciplina_cd_disciplina)} · ${esc(a.ac_disciplina.descricao)}</p>
+      <table><thead><tr><th>Questão</th>${Array.from({length: versoes}, (_, k) => `<th>${versoes > 1 ? 'Versão ' + (k + 1) : 'Resposta'}</th>`).join('')}<th>Peso</th></tr></thead>
+      <tbody>${questoes.map((x, i) => `<tr><td>${i + 1}</td>${Array.from({length: versoes}, (_, k) => `<td><b>${respostaVersao(a.id_avaliacao, x, k + 1)}</b></td>`).join('')}<td>${String(x.peso).replace('.', ',')}</td></tr>`).join('')}</tbody></table></section>`;
     const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>${esc(a.descricao)} · ${esc(a.ac_disciplina.descricao)}</title>
       <style>
         @page { size: A4; margin: 16mm 15mm; }
         @page folha { size: A4; margin: 0; }
         body { margin: 0; font: 11.5pt/1.45 Georgia, "Times New Roman", serif; color: #000; }
+        .prova { break-before: page; }
         .prova header { display: flex; justify-content: space-between; border-bottom: 1.5px solid #000; padding-bottom: 6px; font-size: 10.5pt; }
+        .selo { display: inline-block; border: 1.5px solid #000; padding: 1px 8px; margin: 0 0 3px; font: 700 10pt Arial, sans-serif; letter-spacing: .5px; }
+        .selo + b { display: block; }
         .ident { display: flex; gap: 18px; flex-wrap: wrap; margin: 12px 0 6px; font-size: 10.5pt; }
         .instr { font-size: 10pt; border: 1px solid #999; padding: 6px 9px; margin: 10px 0 14px; }
         .questao { break-inside: avoid; margin: 0 0 12px; }
@@ -2009,10 +2042,13 @@ async function imprimirProva(idAval, {soFolhas = false, copias = 1} = {}){
         .questao li { margin: 2px 0; }
         .pts { font-size: 9pt; color: #444; white-space: nowrap; }
         .folha { page: folha; break-before: page; width: 210mm; height: 297mm; overflow: hidden; }
-        .folha:first-child { break-before: auto; }
+        body > section:first-child { break-before: auto; }
         .folha svg { display: block; }
+        .gabarito h2 { font: 700 15pt Arial, sans-serif; margin: 0 0 4px; }
+        .gabarito table { border-collapse: collapse; margin-top: 10px; font: 11pt Arial, sans-serif; }
+        .gabarito th, .gabarito td { border: 1px solid #555; padding: 3px 14px; text-align: center; }
         @media screen { body { background: #888; } .prova, .folha { background: #fff; margin: 12px auto; } .prova { width: 180mm; padding: 16mm 15mm; } }
-      </style></head><body>${prova}${Array.from({length: Math.max(1, copias)}, () => folha).join('')}
+      </style></head><body>${corpo}
       <script>window.addEventListener('load', () => setTimeout(() => window.print(), 300));<\/script></body></html>`;
     janela.document.open(); janela.document.write(html); janela.document.close();
   } catch (e) {
@@ -2114,7 +2150,8 @@ async function lerFolha(file){
     if (r && /^ACAD1\|/.test(r.data)) { qrLido = r.data; break; }
   }
   if (!qrLido) throw {message: 'Não encontrei o QR Code da folha. Fotografe a folha inteira, bem iluminada e sem sombra sobre o código.'};
-  const [, idAval, ciclo, nq, nd] = qrLido.split('|').map((v, i) => i ? Number(v) : v);
+  const [, idAval, ciclo, nq, nd, versaoLida] = qrLido.split('|').map((v, i) => i ? Number(v) : v);
+  const versao = versaoLida >= 1 && versaoLida <= 4 ? versaoLida : 1;
   // 2) marcas dos cantos (em imagem menor) e homografia
   const peq = canvasDe(img, 1000), gp = cinza(peq);
   const marcas = acharMarcas(gp, peq.width, peq.height);
@@ -2147,7 +2184,7 @@ async function lerFolha(file){
   const matr = [], resp = [];
   for (let c = 0; c < nd; c++) matr.push(escolhe(Array.from({length: 10}, (_, d) => preench(...posDigito(c, d)))).v);
   for (let i = 0; i < nq; i++) { const e = escolhe(Array.from({length: 5}, (_, k) => preench(...posResposta(i, k)))).v; resp.push(e === null ? null : e === 'X' ? 'X' : 'ABCDE'[e]); }
-  return {idAval, ciclo, nq, nd, matr, resp, canvas: grande, H, marcas: marcas.map(m => [m.cx * f, m.cy * f]), papel, tinta};
+  return {idAval, ciclo, nq, nd, versao, matr, resp, canvas: grande, H, marcas: marcas.map(m => [m.cx * f, m.cy * f]), papel, tinta};
 }
 
 /* ---------- Tela de correção ---------- */
@@ -2266,6 +2303,7 @@ window.addEventListener('hashchange', pararCamera);
 
 async function mostrarCorrecao(L, alvo, opt = {}){
   const D = await dadosAvaliacao(L.idAval), {a, questoes, mats} = D;
+  const certa = questoes.map(x => respostaVersao(a.id_avaliacao, x, L.versao));
   const avisos = [];
   if (questoes.length !== L.nq) avisos.push(`A folha foi impressa com ${L.nq} questão(ões), e a avaliação tem ${questoes.length} agora. Confira as respostas.`);
   if (a.ciclo !== L.ciclo) avisos.push(`A folha indica o ${L.ciclo}º ciclo, e a avaliação está no ${a.ciclo}º ciclo.`);
@@ -2278,7 +2316,7 @@ async function mostrarCorrecao(L, alvo, opt = {}){
   const totalPesos = questoes.reduce((s, x) => s + x.peso, 0);
   const calcular = () => {
     let acertos = 0, pontos = 0;
-    questoes.forEach((x, i) => { if (marc[i] === x.resposta) { acertos++; pontos += x.peso; } });
+    questoes.forEach((x, i) => { if (marc[i] === certa[i]) { acertos++; pontos += x.peso; } });
     return {acertos, pontos: Math.round(pontos * 100) / 100, nota: totalPesos ? Math.round(pontos / totalPesos * 100) / 10 : 0};
   };
   // sobreposição na foto
@@ -2292,9 +2330,9 @@ async function mostrarCorrecao(L, alvo, opt = {}){
     L.matr.forEach((d, col) => { if (d !== null && d !== 'X') anel(...posDigito(col, d), 3.1, '#1f6fd1', 4); });
     questoes.forEach((x, i) => {
       if (i >= L.nq) return;
-      const certa = 'ABCDE'.indexOf(x.resposta), m = marc[i];
-      if (m && m !== 'X') anel(...posResposta(i, 'ABCDE'.indexOf(m)), 3.1, m === x.resposta ? '#1f9d55' : '#d32f2f', 5);
-      if (m !== x.resposta && certa >= 0) anel(...posResposta(i, certa), 3.1, '#1f9d55', 3, true);
+      const pc = 'ABCDE'.indexOf(certa[i]), m = marc[i];
+      if (m && m !== 'X') anel(...posResposta(i, 'ABCDE'.indexOf(m)), 3.1, m === certa[i] ? '#1f9d55' : '#d32f2f', 5);
+      if (m !== certa[i] && pc >= 0) anel(...posResposta(i, pc), 3.1, '#1f9d55', 3, true);
     });
     return c.toDataURL('image/jpeg', 0.82);
   };
@@ -2302,7 +2340,7 @@ async function mostrarCorrecao(L, alvo, opt = {}){
     .map(m => `<option value="${m.id_alunodisciplina}" ${sel === m.id_alunodisciplina ? 'selected' : ''}>${esc(m.ac_aluno.nome)} · ${esc(m.aluno_matricula)} · ${esc(m.ac_turma_disciplina.ac_turma.descricao)}</option>`).join('');
   const r0 = calcular();
   alvo.innerHTML = `
-    <div class="card"><div class="card-cab"><h3>${esc(a.descricao)} · ${a.ciclo}º ciclo · ${esc(a.ac_disciplina.descricao)}</h3></div>
+    <div class="card"><div class="card-cab"><h3>${esc(a.descricao)} · ${a.ciclo}º ciclo · ${esc(a.ac_disciplina.descricao)}</h3><span class="tag" id="tag-versao">Versão ${L.versao}</span></div>
       ${avisos.map(t => `<div class="aviso erro" style="margin:12px 18px 0">${esc(t)}</div>`).join('')}
       <div class="correcao-grade">
         <div class="foto-corr"><img id="img-corr" alt="Folha lida com as marcações destacadas"><p class="legenda-corr">
@@ -2316,7 +2354,7 @@ async function mostrarCorrecao(L, alvo, opt = {}){
           <div class="tab-corr"><table><thead><tr><th class="num">Q</th><th>Marcada</th><th>Correta</th><th class="num">Peso</th></tr></thead><tbody>
             ${questoes.map((x, i) => `<tr data-q="${i}"><td class="num">${i + 1}</td>
               <td><select class="sel-marc" data-i="${i}"><option value="">em branco</option>${'ABCDE'.split('').map(l => `<option ${marc[i] === l ? 'selected' : ''}>${l}</option>`).join('')}${marc[i] === 'X' ? '<option value="X" selected>dupla</option>' : ''}</select></td>
-              <td><b>${esc(x.resposta)}</b></td><td class="num">${String(x.peso).replace('.', ',')}</td></tr>`).join('')}
+              <td><b>${esc(certa[i])}</b></td><td class="num">${String(x.peso).replace('.', ',')}</td></tr>`).join('')}
           </tbody></table></div>
           <div class="modal-acoes"><button class="btn sec" id="btn-desc">Descartar</button><button class="btn" id="btn-salvar-corr">Salvar nota</button></div>
         </div>
@@ -2326,7 +2364,7 @@ async function mostrarCorrecao(L, alvo, opt = {}){
     const r = calcular();
     $('#pl-acertos').textContent = r.acertos; $('#pl-pontos').textContent = String(r.pontos).replace('.', ',');
     $('#pl-nota').textContent = r.nota.toLocaleString('pt-BR', {minimumFractionDigits: 1});
-    alvo.querySelectorAll('tr[data-q]').forEach(tr => { const i = Number(tr.dataset.q); tr.className = marc[i] === questoes[i].resposta ? 'ok' : 'erro'; });
+    alvo.querySelectorAll('tr[data-q]').forEach(tr => { const i = Number(tr.dataset.q); tr.className = marc[i] === certa[i] ? 'ok' : 'erro'; });
   };
   atualizar();
   alvo.querySelectorAll('.sel-marc').forEach(s => s.addEventListener('change', () => { marc[Number(s.dataset.i)] = s.value || null; atualizar(); $('#img-corr').src = desenhar(); }));
@@ -2354,9 +2392,9 @@ async function mostrarCorrecao(L, alvo, opt = {}){
     try {
       const respostas = {}; questoes.forEach((x, i) => respostas[i + 1] = marc[i] || null);
       await q(sb.from('ac_avaliacao_aluno_disciplina').upsert({avaliacao_id_avaliacao: a.id_avaliacao, aluno_disciplina_id_alunodisciplina: adid,
-        nota: r.nota, acertos: r.acertos, respostas, corrigido_em: new Date().toISOString(), ...(foto ? {foto} : {})}, {onConflict: 'avaliacao_id_avaliacao,aluno_disciplina_id_alunodisciplina'}));
+        nota: r.nota, acertos: r.acertos, respostas, versao: L.versao, corrigido_em: new Date().toISOString(), ...(foto ? {foto} : {})}, {onConflict: 'avaliacao_id_avaliacao,aluno_disciplina_id_alunodisciplina'}));
       await q(sb.rpc('ac_recalcular_oferta', {p_oferta: m.turma_disciplina_id_turmadisciplina}));
-      corrigidas.unshift({nome: m.ac_aluno.nome, aval: a.descricao, acertos: r.acertos, nq: questoes.length, nota: r.nota, foto: !!foto});
+      corrigidas.unshift({nome: m.ac_aluno.nome, aval: `${a.descricao} · v${L.versao}`, acertos: r.acertos, nq: questoes.length, nota: r.nota, foto: !!foto});
       toast(`Nota ${r.nota.toLocaleString('pt-BR', {minimumFractionDigits: 1})} lançada para ${m.ac_aluno.nome} (${r.acertos} acertos). Fotografe a próxima folha.`);
       if (opt.aoConcluir) opt.aoConcluir(); else navegar();
     } catch (err) { toast(erroMsg(err), 'erro'); e.target.disabled = false; e.target.textContent = 'Salvar nota'; }
@@ -2706,11 +2744,16 @@ async function vAvaliacao(id){
       catch (e) { toast(erroMsg(e), 'erro'); }
     },
     editar: i => abrirQuestao(qs[i], () => { toast('Questão atualizada.'); navegar(); }),
-    imprimir: () => imprimirProva(Number(id)),
-    folhas: () => abrirForm({titulo: 'Folhas de respostas', valores: {copias: 1},
-      campos: [{nome:'copias', rotulo:'Quantidade de folhas', tipo:'number', min:1, max:200, obr:true,
-        ajuda:'Gera só as folhas de respostas, para imprimir junto com provas já impressas.'}],
-      salvar: async d => imprimirProva(Number(id), {soFolhas: true, copias: d.copias})}),
+    imprimir: () => abrirForm({titulo: 'Imprimir prova', valores: {versoes: 4, gabarito: 'N'},
+      campos: [{nome:'versoes', rotulo:'Número de versões', tipo:'number', min:1, max:4, obr:true,
+                 ajuda:'Cada versão tem as mesmas questões, na mesma ordem; muda só a letra das alternativas. A versão 1 segue a ordem original.'},
+               {nome:'gabarito', rotulo:'Incluir gabarito das versões', tipo:'select', obr:true, opcoes:[{v:'N', t:'Não'}, {v:'S', t:'Sim, numa página separada no final (uso do professor)'}]}],
+      salvar: async d => imprimirProva(Number(id), {versoes: d.versoes, gabarito: d.gabarito === 'S'})}),
+    folhas: () => abrirForm({titulo: 'Folhas de respostas', valores: {versoes: 4, copias: 1},
+      campos: [{nome:'versoes', rotulo:'Número de versões', tipo:'number', min:1, max:4, obr:true},
+               {nome:'copias', rotulo:'Folhas por versão', tipo:'number', min:1, max:200, obr:true,
+                ajuda:'Gera só as folhas de respostas, para imprimir junto com provas já impressas. Cada folha traz a versão no QR Code.'}],
+      salvar: async d => imprimirProva(Number(id), {soFolhas: true, versoes: d.versoes, copias: d.copias})}),
     distribuir: async () => {
       if (!qs.length) return;
       const base = Math.floor(1000 / qs.length) / 100, sobra = Math.round((10 - base * qs.length) * 100) / 100;
