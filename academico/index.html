@@ -153,13 +153,18 @@ td.nw{white-space:nowrap}
 .notas .in-ciclo::placeholder,.notas .in-media::placeholder{color:var(--texto);opacity:.5;font-style:italic}
 .notas input.in-nota.manual{font-weight:700;color:var(--titulo)}
 .notas input.in-nota.baixa{color:var(--vermelho)}
+.notas input.in-final:disabled{background:transparent;border-style:dashed;cursor:not-allowed;opacity:.55}
 .notas input.in-final.precisa{outline:2px solid #e0a800;outline-offset:-2px}
 .notas td.col-bol{background:var(--cab-th)}
+.filtro-sit{font-size:13px;padding:5px 8px;max-width:220px}
+.notas td.media-cel .media-val{display:block;font-size:16px;font-weight:800;color:var(--titulo);font-variant-numeric:tabular-nums;min-width:52px}
+.notas td.media-cel .media-val.baixa{color:var(--vermelho)}
+.notas small.contrib{display:block;font-size:10.5px;line-height:1.15;margin-top:3px;color:var(--suave);white-space:nowrap;font-weight:400;font-variant-numeric:tabular-nums}
 .notas td.tot{font-weight:700;text-align:center;font-variant-numeric:tabular-nums}.notas td.tot.baixa{color:var(--vermelho)}
 .legenda-notas{margin:0;padding:8px 18px 10px;font-size:12.5px;color:var(--suave)}
 .auto-ex{color:#1f6fd1;font-weight:600}
 .notas input.in-nota.da-aval{color:#1f6fd1;font-weight:600}
-.sel-sit{font-size:12.5px;padding:3px 4px;max-width:210px}
+.sel-sit{font-size:12.5px;padding:3px 4px;max-width:290px}
 .sel-sit.ap{color:#1f7a45;font-weight:600}.sel-sit.rp{color:var(--vermelho);font-weight:600}.sel-sit.manual{border-color:var(--titulo);border-width:2px}
 .ver-foto{border:0;background:none;cursor:pointer;font-size:13px;padding:0 0 0 3px;vertical-align:middle;opacity:.8}
 .ver-foto:hover{opacity:1;transform:scale(1.15)}
@@ -514,6 +519,14 @@ function primeiraAula(inicio, dia){
 }
 const SEXOS = {M:'Masculino', F:'Feminino', O:'Outro'};
 const CODIGO_DISC = /^[0-9]{4}-[0-9]{2,3}$/;
+/* Lista de situações sem repetição: a calculada pelo sistema vem marcada "(calculada)"; a escolhida à mão, "(fixada)". */
+function opcoesSituacao(auto, fixada, notaAuto = ''){
+  const sel = fixada || auto;
+  let h = Object.entries(SITUACOES).map(([v, t]) => `<option value="${v}" data-exp="${v} · ${esc(t)}" ${sel === v ? 'selected' : ''}>${v} · ${esc(t)}${
+    v === fixada ? ' (fixada)' : v === auto ? ' (calculada' + notaAuto + ')' : ''}</option>`).join('');
+  if (fixada) h += `<option value="" data-exp="">↺ Voltar ao cálculo automático</option>`;
+  return h;
+}
 const SITUACOES = {CUR:'Cursando', APM:'Aprovado por média', RPM:'Reprovado por média', ANF:'Aprovado na final', RNF:'Reprovado na final', RPF:'Reprovado por falta', TRC:'Trancado'};
 
 /* =========================================================
@@ -565,13 +578,20 @@ function bind(raiz, handlers){
   });
 }
 
+/* Texto pesquisável de uma linha: de cada lista, só a opção escolhida (sem marcas como "(calculada)") */
+function textoBusca(el){
+  if (!el.querySelector('select')) return el.textContent;
+  const cp = el.cloneNode(true), orig = [...el.querySelectorAll('select')];
+  cp.querySelectorAll('select').forEach((s, k) => { const o = orig[k].selectedOptions[0]; s.replaceWith(o ? (o.dataset.exp ?? o.textContent) : ''); });
+  return cp.textContent;
+}
 /* Filtro de busca nas linhas de uma tabela ou checklist */
 function ligarBusca(input, seletorItens){
   input.addEventListener('input', () => {
     const t = input.value.trim().toLowerCase();
     document.querySelectorAll(seletorItens).forEach(el => {
       if (el.querySelector('.vazio')) return;
-      el.hidden = t && !el.textContent.toLowerCase().includes(t);
+      el.hidden = t && !textoBusca(el).toLowerCase().includes(t);
     });
   });
 }
@@ -1771,6 +1791,11 @@ async function vNotas(id){
   const pesosC = (iesAtual.pesos_ciclos || []).length === qtdCiclos ? iesAtual.pesos_ciclos.map(Number) : null;
   const pesoC = c => pesosC ? pesosC[c - 1] : 1, extraPeso = iesAtual.extra_modo === 'PESO', pesoX = Number(iesAtual.extra_peso || 0);
   const nbr = v => Number(v).toLocaleString('pt-BR', {maximumFractionDigits: 3});
+  const somaPesos = CICLOS.reduce((s, c) => s + pesoC(c) + (extraPeso && extraCiclos.includes(c) ? pesoX : 0), 0);
+  const mostraContrib = iesAtual.forma_media !== 'SOMA' && somaPesos > 0;
+  const fatorC = c => pesoC(c) / somaPesos, fatorX = () => pesoX / somaPesos;
+  const f2 = v => v.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const contribTxt = (nota, fator) => nota == null ? `× ${nbr(Math.round(fator * 1000) / 1000)}` : `× ${nbr(Math.round(fator * 1000) / 1000)} = ${f2(nota * fator)}`;
   const minAprov = Number(iesAtual.media_aprovacao), minFinal = Number(iesAtual.media_min_final ?? 4), aprovFinal = Number(iesAtual.media_final_aprovacao ?? 5);
   const [mats, dias] = await Promise.all([
     q(sb.from('ac_aluno_disciplina').select('id_alunodisciplina,aluno_matricula,situacao,situacao_manual,media,media_manual,nota_final,media_final,ac_aluno(nome)').eq('turma_disciplina_id_turmadisciplina', id)),
@@ -1791,7 +1816,7 @@ async function vNotas(id){
   const origem = {};
   notasReg.forEach(n => { if (!n.ac_avaliacao) return; const k = n.aluno_disciplina_id_alunodisciplina + '|' + n.ac_avaliacao.ciclo; (origem[k] = origem[k] || []).push(n); });
   const est = {};
-  mats.forEach(m => est[m.id_alunodisciplina] = {nc: {}, ex: {}, media: m.media_manual && m.media != null ? Number(m.media) : null,
+  mats.forEach(m => est[m.id_alunodisciplina] = {nc: {}, ex: {}, media: null,
     final: m.nota_final != null ? Number(m.nota_final) : null, sit: m.situacao_manual ? m.situacao : ''});
   ciclosReg.forEach(r => { const e = est[r.aluno_disciplina_id_alunodisciplina]; if (e && r.ciclo <= qtdCiclos) e.nc[r.ciclo] = {v: Number(r.nota), manual: r.manual}; });
   extrasReg.forEach(r => { const e = est[r.aluno_disciplina_id_alunodisciplina]; if (e && temExtra(r.ciclo)) e.ex[r.ciclo] = Number(r.nota); });
@@ -1836,8 +1861,7 @@ async function vNotas(id){
     else sitAuto = mf >= aprovFinal ? 'ANF' : 'RNF';
     return {valor, total, mediaAuto, media, vaiFinal, mf, sitAuto, sit: e.sit || sitAuto};
   };
-  const optsSit = (m, r) => `<option value="">Automática: ${esc(SITUACOES[r.sitAuto])}</option>` +
-    Object.entries(SITUACOES).map(([v, t]) => `<option value="${v}" ${est[m.id_alunodisciplina].sit === v ? 'selected' : ''}>${v} · ${esc(t)}</option>`).join('');
+  const optsSit = (m, r) => opcoesSituacao(r.sitAuto, est[m.id_alunodisciplina].sit, r.sitAuto === 'CUR' && r.vaiFinal ? ', final pendente' : '');
   const descOrigem = (adid, c) => (origem[adid + '|' + c] || []).map(n => `${n.ac_avaliacao.descricao}: ${fmt(Number(n.nota))}`).join(' · ');
   const comFoto = (adid, c) => (origem[adid + '|' + c] || []).filter(n => n.foto);
 
@@ -1851,9 +1875,10 @@ async function vNotas(id){
   C().innerHTML = html + `
     <div class="card chamada periodo notas">
       <div class="card-cab"><h3>${mats.length} aluno(s) · ${qtdCiclos} ciclo(s)</h3>
-        <div class="cab-acoes"><span id="aviso-salvar" class="aviso-salvar"></span><button class="btn peq" data-a="salvar">Salvar notas</button></div></div>
+        <div class="cab-acoes"><select id="filtro-sit" class="filtro-sit" aria-label="Filtrar pela situação"><option value="">Todas as situações</option>${
+          Object.entries(SITUACOES).map(([v, t]) => `<option value="${v}">${v} · ${esc(t)}</option>`).join('')}</select><span id="aviso-salvar" class="aviso-salvar"></span><button class="btn peq" data-a="salvar">Salvar notas</button></div></div>
       <p class="legenda-notas">A nota de cada ciclo recebe automaticamente as notas das avaliações daquele ciclo (lançadas ou corrigidas pelo celular) — <span class="auto-ex">em azul</span>.
-        Você também pode digitá-la diretamente (em negrito). Final para média de ${minFinal.toLocaleString('pt-BR')} a ${(minAprov - 0.1).toLocaleString('pt-BR')}: aprovado se (média + final) ÷ 2 ≥ ${aprovFinal.toLocaleString('pt-BR')}.</p>
+        Você também pode digitá-la diretamente (em negrito). A média é sempre calculada pelo sistema. Final para média de ${minFinal.toLocaleString('pt-BR')} a ${(minAprov - 0.1).toLocaleString('pt-BR')}: aprovado se (média + final) ÷ 2 ≥ ${aprovFinal.toLocaleString('pt-BR')}.</p>
       <div class="rolagem"><table>
         <thead><tr><th rowspan="2" class="fixa num fx-n">Nº</th><th rowspan="2" class="fixa nome-fixo">Aluno</th>${cab1}
           <th rowspan="2" class="num col-bol ini-dia">Média</th><th rowspan="2" class="num col-bol">Final</th><th rowspan="2" class="num" title="(média + final) ÷ 2">Média c/ final</th>
@@ -1862,10 +1887,12 @@ async function vNotas(id){
         <tbody>${mats.map((m, i) => { const adid = m.id_alunodisciplina, e = est[adid], r = calc(m); return `<tr data-ad="${adid}">
           <td class="fixa num fx-n">${i + 1}</td><td class="fixa nome-fixo"><span class="nw">${esc(m.ac_aluno.nome)}</span><small class="mono">${esc(m.aluno_matricula)}</small></td>
           ${CICLOS.map((c, j) => `<td class="col-nota mc ini-dia ${j % 2 ? 'alt' : ''}">${inp('in-ciclo', 'c' + c, adid, nc(e, c), e.nc[c] && e.nc[c].manual, `Nota do ${c}º ciclo de ${m.ac_aluno.nome}`, `data-c="${c}"`)}${
-              comFoto(adid, c).length ? `<button type="button" class="ver-foto" data-ad="${adid}" data-c="${c}" title="Ver a folha de respostas corrigida">📷</button>` : ''}</td>`
-            + (temExtra(c) ? `<td class="col-nota mc ${j % 2 ? 'alt' : ''}">${inp('in-extra', 'x' + c, adid, e.ex[c] ?? null, true, `${extraNome} do ${c}º ciclo de ${m.ac_aluno.nome}`, `data-c="${c}"`)}</td>${
+              comFoto(adid, c).length ? `<button type="button" class="ver-foto" data-ad="${adid}" data-c="${c}" title="Ver a folha de respostas corrigida">📷</button>` : ''}${
+              mostraContrib && (!temExtra(c) || extraPeso) ? `<small class="contrib" data-contrib="c${c}"></small>` : ''}</td>`
+            + (temExtra(c) ? `<td class="col-nota mc ${j % 2 ? 'alt' : ''}">${inp('in-extra', 'x' + c, adid, e.ex[c] ?? null, true, `${extraNome} do ${c}º ciclo de ${m.ac_aluno.nome}`, `data-c="${c}"`)}${
+                mostraContrib && extraPeso ? `<small class="contrib" data-contrib="x${c}"></small>` : ''}</td>${
                 extraPeso ? '' : `<td class="col-nota mc tot ${j % 2 ? 'alt' : ''}" data-tot="${c}"></td>`}` : '')).join('')}
-          <td class="num col-bol ini-dia">${inp('in-media', 'media', adid, e.media, e.media != null, `Média de ${m.ac_aluno.nome}`)}</td>
+          <td class="num col-bol ini-dia media-cel" title="Calculada pelo sistema"><b class="media-val"></b>${mostraContrib ? '<small class="contrib" data-contrib="soma"></small>' : ''}</td>
           <td class="num col-bol">${inp('in-final', 'final', adid, e.final, true, `Nota da final de ${m.ac_aluno.nome}`)}</td>
           <td class="num mf"></td>
           <td class="num pct ${pctFaltas(m) > limiteFaltas() ? 'baixa' : ''}">${aulasProg ? fmt(Math.round(pctFaltas(m) * 10) / 10) + '%' : '—'}</td>
@@ -1875,7 +1902,10 @@ async function vNotas(id){
 
   let mexeu = false;
   const atualizar = adid => {
-    const tr = C().querySelector(`tr[data-ad="${adid}"]`), m = mats.find(x => String(x.id_alunodisciplina) === String(adid)), r = calc(m), e = est[adid];
+    const tr = C().querySelector(`tr[data-ad="${adid}"]`), m = mats.find(x => String(x.id_alunodisciplina) === String(adid)), e = est[adid];
+    let r = calc(m);
+    // a nota da final só existe enquanto o aluno está em final (média entre o mínimo da final e a média de aprovação)
+    if (!r.vaiFinal && e.final != null) { e.final = null; tr.querySelector('[data-col="final"]').value = ''; r = calc(m); }
     CICLOS.forEach(c => {
       const el = tr.querySelector(`[data-col="c${c}"]`), info = e.nc[c] || {};
       el.classList.toggle('manual', !!info.manual && info.v != null);
@@ -1883,17 +1913,28 @@ async function vNotas(id){
       el.title = !info.manual && info.v != null ? 'Das avaliações do ciclo — ' + descOrigem(adid, c) : (info.manual && info.v != null ? 'Nota digitada' : (descOrigem(adid, c) ? 'Avaliações: ' + descOrigem(adid, c) : ''));
       el.classList.toggle('baixa', (!temExtra(c) || extraPeso) && r.valor[c] != null && r.valor[c] < minAprov);
       const tt = tr.querySelector(`[data-tot="${c}"]`);
-      if (tt) { tt.textContent = fmt(r.total[c]); tt.classList.toggle('baixa', r.total[c] != null && r.total[c] < minAprov); }
+      if (tt) { tt.innerHTML = fmt(r.total[c]) + (mostraContrib ? `<small class="contrib">${contribTxt(r.total[c], fatorC(c))}</small>` : '');
+        tt.classList.toggle('baixa', r.total[c] != null && r.total[c] < minAprov); }
+      const kc = tr.querySelector(`[data-contrib="c${c}"]`); if (kc) kc.textContent = contribTxt(r.valor[c], fatorC(c));
+      const kx = tr.querySelector(`[data-contrib="x${c}"]`); if (kx) kx.textContent = contribTxt(e.ex[c] ?? null, fatorX());
     });
-    const em = tr.querySelector('[data-col="media"]');
-    em.placeholder = fmtIn(r.mediaAuto); em.classList.toggle('manual', e.media != null);
-    em.classList.toggle('baixa', r.media != null && r.media < minAprov);
+    const ks = tr.querySelector('[data-contrib="soma"]');
+    if (ks) {
+      const partes = CICLOS.flatMap(c => [r.total[c] != null ? r.total[c] * fatorC(c) : null, ...(extraPeso && temExtra(c) ? [e.ex[c] != null ? e.ex[c] * fatorX() : null] : [])]);
+      ks.textContent = partes.every(v => v != null) ? 'soma ' + f2(partes.reduce((a, b) => a + b, 0)) : '';
+    }
+    const em = tr.querySelector('.media-val');
+    em.textContent = fmt(r.media); em.classList.toggle('baixa', r.media != null && r.media < minAprov);
     const ef = tr.querySelector('[data-col="final"]');
+    ef.disabled = !r.vaiFinal;
+    ef.placeholder = r.vaiFinal ? '' : '—';
     ef.classList.toggle('precisa', r.vaiFinal && e.final == null);
-    ef.title = r.vaiFinal ? 'Aluno em final' : (r.media == null ? '' : 'A final só conta quando a média fica entre ' + minFinal.toLocaleString('pt-BR') + ' e ' + (minAprov - 0.1).toLocaleString('pt-BR'));
+    ef.title = r.vaiFinal ? (e.final == null ? 'Final pendente: lance a nota da final' : 'Nota da final')
+      : 'Disponível só com final pendente (média de ' + minFinal.toLocaleString('pt-BR') + ' a ' + (minAprov - 0.1).toLocaleString('pt-BR') + ')';
     const mf = tr.querySelector('.mf'); mf.textContent = fmt(r.mf); mf.classList.toggle('baixa', r.mf != null && r.mf < aprovFinal);
     const sel = tr.querySelector('.sel-sit');
-    sel.options[0].textContent = 'Automática: ' + SITUACOES[r.sitAuto] + (r.sitAuto === 'CUR' && r.vaiFinal ? ' (final pendente)' : '');
+    sel.innerHTML = optsSit(m, r);
+    sel.title = e.sit ? 'Situação fixada à mão. O sistema não a altera.' : 'Situação calculada pelo sistema. Escolha outra para fixá-la.';
     sel.className = 'sel-sit ' + (['APM', 'ANF'].includes(r.sit) ? 'ap' : ['RPM', 'RNF', 'RPF'].includes(r.sit) ? 'rp' : '') + (e.sit ? ' manual' : '');
   };
   mats.forEach(m => atualizar(m.id_alunodisciplina));
@@ -1913,6 +1954,13 @@ async function vNotas(id){
     } catch (err) { toast('Não foi possível abrir a foto: ' + erroMsg(err), 'erro'); }
   });
   const marcar = () => { mexeu = true; $('#aviso-salvar').textContent = 'Notas não salvas'; };
+  // filtro pela situação: compara só o código (CUR, APM, …), nunca o texto exibido
+  let filtroSit = '';
+  const passaFiltro = m => !filtroSit || calc(m).sit === filtroSit;
+  $('#filtro-sit').addEventListener('change', e => {
+    filtroSit = e.target.value;
+    mats.forEach(m => { C().querySelector(`tr[data-ad="${m.id_alunodisciplina}"]`).hidden = !passaFiltro(m); });
+  });
 
   const entradas = [...C().querySelectorAll('input.in-nota')];
   entradas.forEach(el => {
@@ -1920,8 +1968,7 @@ async function vNotas(id){
       const v = el.value === '' ? null : Number(String(el.value).replace(',', '.'));
       el.classList.toggle('invalida', v != null && (isNaN(v) || v < 0 || v > 10));
       const e = est[el.dataset.ad], col = el.dataset.col;
-      if (col === 'media') e.media = v;
-      else if (col === 'final') e.final = v;
+      if (col === 'final') e.final = v;
       else if (col[0] === 'x') e.ex[el.dataset.c] = v;
       else e.nc[el.dataset.c] = {v, manual: true};
       atualizar(el.dataset.ad); marcar();
@@ -1932,14 +1979,18 @@ async function vNotas(id){
       (col[k + 1] || col[0]).focus(); (col[k + 1] || col[0]).select();
     });
   });
-  C().querySelectorAll('.sel-sit').forEach(s => s.addEventListener('change', () => { est[s.dataset.ad].sit = s.value; atualizar(s.dataset.ad); marcar(); }));
+  C().querySelectorAll('.sel-sit').forEach(s => s.addEventListener('change', () => {
+    const m = mats.find(x => String(x.id_alunodisciplina) === s.dataset.ad), auto = calc(Object.assign({}, m)).sitAuto;
+    est[s.dataset.ad].sit = !s.value || s.value === auto ? '' : s.value;   // escolher a calculada volta ao automático
+    atualizar(s.dataset.ad); marcar();
+  }));
 
   fonteExport = () => ({
     titulo: `Notas · ${atual.ac_disciplina.descricao}`,
-    sub: `${disc} · ${atual.ac_turma.descricao} · ${atual.ac_turma.semestre} · ${regra}`,
+    sub: `${disc} · ${atual.ac_turma.descricao} · ${atual.ac_turma.semestre} · ${regra}${filtroSit ? ' · situação ' + filtroSit : ''}`,
     cabecalho: ['Nº', 'Matrícula', 'Nome', ...CICLOS.flatMap(c => [`Nota do ${c}º ciclo`, ...(temExtra(c) ? [`${extraNome} do ${c}º ciclo`, ...(extraPeso ? [] : [`Total do ${c}º ciclo`])] : [])]),
       'Média', 'Final', 'Média c/ final', '% de faltas', 'Situação'],
-    linhas: mats.map((m, i) => { const r = calc(m), e = est[m.id_alunodisciplina];
+    linhas: mats.filter(passaFiltro).map((m, i) => { const r = calc(m), e = est[m.id_alunodisciplina];
       return [i + 1, m.aluno_matricula, m.ac_aluno.nome,
         ...CICLOS.flatMap(c => [r.valor[c] ?? '', ...(temExtra(c) ? [e.ex[c] ?? '', ...(extraPeso ? [] : [r.total[c] ?? ''])] : [])]),
         r.media ?? '', e.final ?? '', r.mf ?? '', aulasProg ? Math.round(pctFaltas(m) * 10) / 10 : '', `${r.sit} · ${SITUACOES[r.sit]}`]; })
@@ -1964,9 +2015,8 @@ async function vNotas(id){
             if (x == null && ox != null) extrasApagar.push([adid, c]);
           }
         });
-        if (e.media !== o.media || e.final !== o.final || e.sit !== o.sit) {
-          const upd = {media_manual: e.media != null, nota_final: nv(e.final), situacao_manual: !!e.sit};
-          if (e.media != null) upd.media = nv(e.media);
+        if (e.final !== o.final || e.sit !== o.sit) {
+          const upd = {nota_final: nv(e.final), situacao_manual: !!e.sit};
           if (e.sit) upd.situacao = e.sit;
           mats2.push([adid, upd]);
         }
@@ -2814,11 +2864,11 @@ async function vMatriculas(id){
       <div class="cab-acoes" style="align-items:center;gap:16px"><div class="vagas" style="min-width:260px"><span><b>${mats.length}</b> de ${atual.vagas} vagas</span>
         <div class="trilho"><div class="ench ${restantes<=0?'cheio':''}" style="width:${pct}%"></div></div></div><a class="btn sec" href="#plano/${atual.id_turmadisciplina}" style="text-decoration:none">Plano de aula</a><a class="btn sec" href="#frequencia/${atual.id_turmadisciplina}" style="text-decoration:none">Frequência</a><a class="btn sec" href="#notas/${atual.id_turmadisciplina}" style="text-decoration:none">Notas</a>${BOTAO_EXPORTAR}</div></div>
     <div class="dois">
-      <div class="card"><div class="card-cab"><h3>Alunos matriculados</h3></div>
+      <div class="card"><div class="card-cab"><h3>Alunos matriculados</h3><select id="filtro-sit-mat" class="filtro-sit" aria-label="Filtrar pela situação"><option value="">Todas as situações</option>${
+          Object.entries(SITUACOES).map(([v, t]) => `<option value="${v}">${v} · ${esc(t)}</option>`).join('')}</select></div>
         ${tabela([
           {h:'Matrícula', f:m=>`<span class="mono">${esc(m.aluno_matricula)}</span>`}, {h:'Nome', f:m=>esc(m.ac_aluno.nome)},
-          {h:'Situação', f:(m,i)=>`<select data-a="situacao" data-i="${i}"><option value="" ${m.situacao_manual?'':'selected'}>Automática: ${esc(SITUACOES[m.situacao] || m.situacao)}</option>${Object.entries(SITUACOES).map(([v,t])=>
-            `<option value="${v}" ${m.situacao_manual && m.situacao===v?'selected':''}>${v} · ${t}</option>`).join('')}</select>`},
+          {h:'Situação', f:(m,i)=>`<select data-a="situacao" data-i="${i}" class="${m.situacao_manual ? 'manual' : ''}">${m.situacao_manual ? opcoesSituacao('', m.situacao) : opcoesSituacao(m.situacao, '')}</select>`},
           {h:'Média', f:m=>m.media ?? '—', cls:'num'}],
           mats, (m,i)=>`<button class="ico perigo" data-a="cancelar" data-i="${i}">Cancelar</button>`, 'Nenhum aluno matriculado nesta oferta.')}
       </div>
@@ -2831,6 +2881,10 @@ async function vMatriculas(id){
   C().innerHTML = html;
   ligarSelOferta();
   ligarChecklist('chk-alunos');
+  const fsm = $('#filtro-sit-mat');
+  if (fsm) fsm.addEventListener('change', () => {          // compara o código gravado (CUR, APM, …), não o texto exibido
+    C().querySelectorAll('[data-a=situacao]').forEach(sel => { const m = mats[Number(sel.dataset.i)]; sel.closest('tr').hidden = !!fsm.value && m.situacao !== fsm.value; });
+  });
   bind(C(), {
     matricular: async () => {
       const sel = marcados('chk-alunos');
@@ -2843,10 +2897,12 @@ async function vMatriculas(id){
     },
     situacao: async (i, el) => {
       try {
-        await q(sb.from('ac_aluno_disciplina').update(el.value ? {situacao: el.value, situacao_manual: true} : {situacao_manual: false}).eq('id_alunodisciplina', mats[i].id_alunodisciplina));
+        const m = mats[i];
+        if (!m.situacao_manual && el.value === m.situacao) return;
+        await q(sb.from('ac_aluno_disciplina').update(el.value ? {situacao: el.value, situacao_manual: true} : {situacao_manual: false}).eq('id_alunodisciplina', m.id_alunodisciplina));
         await q(sb.rpc('ac_recalcular_oferta', {p_oferta: atual.id_turmadisciplina}));
         toast(el.value ? 'Situação definida.' : 'Situação volta a ser calculada automaticamente.'); navegar();
-      } catch (e) { el.value = mats[i].situacao_manual ? mats[i].situacao : ''; toast(erroMsg(e), 'erro'); }
+      } catch (e) { el.value = mats[i].situacao; toast(erroMsg(e), 'erro'); }
     },
     cancelar: i => excluir(`Cancelar a matrícula de ${mats[i].ac_aluno.nome} nesta disciplina? As notas lançadas nessa matrícula também serão apagadas.`,
       () => q(sb.from('ac_aluno_disciplina').delete().eq('id_alunodisciplina', mats[i].id_alunodisciplina)), 'Matrícula cancelada.')
@@ -3108,7 +3164,7 @@ function valorCelula(td){
   let t;
   const campo = td.querySelector('input:not([type=checkbox]):not([type=radio]),textarea');
   if (campo) t = campo.type === 'date' ? dataBR(campo.value) : campo.value;
-  else if (sel) t = sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : '';
+  else if (sel) { const o = sel.selectedOptions[0]; t = o ? (o.dataset.exp ?? o.textContent) : ''; }
   else { const cp = td.cloneNode(true); cp.querySelectorAll('[data-noexp]').forEach(x => x.remove()); t = cp.textContent; }
   t = t.replace(/\s+/g, ' ').trim();
   if (td.classList.contains('num')) {
