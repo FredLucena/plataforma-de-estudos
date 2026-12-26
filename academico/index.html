@@ -141,12 +141,26 @@ td.vazio{text-align:center;color:var(--suave);padding:28px}
 td.nw{white-space:nowrap}
 .correcao-acoes{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .grande-btn{padding:14px 22px;font-size:16px;cursor:pointer}
+.capa-grade{display:grid;grid-template-columns:220px 1fr;gap:16px;align-items:start;margin:10px 0}
+.capa-prev{aspect-ratio:210/297;border:1px solid var(--linha);border-radius:6px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#888;font-size:13px;text-align:center;padding:4px}
+.capa-prev img{width:100%;height:100%;object-fit:contain}
 #cam-area{padding:0 18px 16px}
 .cam-box{position:relative;max-width:560px;margin:0 auto;background:#000;border-radius:10px;overflow:hidden}
 .cam-box video{display:block;width:100%;max-height:68vh;object-fit:contain}
 .cam-guia{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);height:88%;aspect-ratio:210/297;border:2px dashed rgba(0,229,255,.75);border-radius:6px;pointer-events:none}
 .cam-rodape{display:flex;justify-content:space-between;align-items:center;gap:10px;max-width:560px;margin:8px auto 0;font-size:14px}
 #cam-status{font-weight:600;color:var(--titulo)}
+.notas .in-ciclo::placeholder,.notas .in-media::placeholder{color:var(--texto);opacity:.5;font-style:italic}
+.notas input.in-nota.manual{font-weight:700;color:var(--titulo)}
+.notas input.in-nota.baixa{color:var(--vermelho)}
+.notas input.in-final.precisa{outline:2px solid #e0a800;outline-offset:-2px}
+.notas td.col-bol{background:var(--cab-th)}
+.notas td.tot{font-weight:700;text-align:center;font-variant-numeric:tabular-nums}.notas td.tot.baixa{color:var(--vermelho)}
+.legenda-notas{margin:0;padding:8px 18px 10px;font-size:12.5px;color:var(--suave)}
+.auto-ex{color:#1f6fd1;font-weight:600}
+.notas input.in-nota.da-aval{color:#1f6fd1;font-weight:600}
+.sel-sit{font-size:12.5px;padding:3px 4px;max-width:210px}
+.sel-sit.ap{color:#1f7a45;font-weight:600}.sel-sit.rp{color:var(--vermelho);font-weight:600}.sel-sit.manual{border-color:var(--titulo);border-width:2px}
 .ver-foto{border:0;background:none;cursor:pointer;font-size:13px;padding:0 0 0 3px;vertical-align:middle;opacity:.8}
 .ver-foto:hover{opacity:1;transform:scale(1.15)}
 .dicas{flex-basis:100%;margin:6px 0 0;padding-left:18px;color:var(--suave);font-size:13.5px}
@@ -321,7 +335,11 @@ a.ico{text-decoration:none;display:inline-block}
 .questao-item{padding:14px 18px;border-bottom:1px solid var(--linha-suave);display:grid;grid-template-columns:32px 1fr auto;gap:10px}
 .questao-item:last-child{border-bottom:0}
 .questao-item .num-q{font-family:Georgia,serif;font-weight:700;color:var(--titulo);font-size:17px}
-.questao-item .enun{white-space:pre-wrap;margin-bottom:6px}
+.questao-item .enun{margin-bottom:6px}
+.enun-p{white-space:pre-wrap}.enun-esp{height:.6em}.enun-tab{border-collapse:collapse;margin:2px 0}
+.enun-tab td{padding:1px 12px 1px 0;vertical-align:top}.enun-tab td:not(:last-child){white-space:nowrap}.enun-tab td.par{white-space:pre}
+.enun-tab tr.gap td{padding-top:.5em}
+.questao-item .enun-tab, .questao-item .enun-tab tr, .questao-item .enun-tab td{border:0;background:none;font-size:inherit;color:inherit}.questao-item .enun-tab td{padding:1px 12px 1px 0}
 .questao-item ol{margin:0;padding:0;list-style:none;font-size:14px;color:var(--suave)}
 .questao-item .marca-certa{display:none}
 .com-gabarito .questao-item li.certa{color:var(--verde);font-weight:600}
@@ -496,7 +514,7 @@ function primeiraAula(inicio, dia){
 }
 const SEXOS = {M:'Masculino', F:'Feminino', O:'Outro'};
 const CODIGO_DISC = /^[0-9]{4}-[0-9]{2,3}$/;
-const SITUACOES = {CU:'Cursando', AP:'Aprovado', RN:'Reprovado por nota', RF:'Reprovado por falta', TR:'Trancado'};
+const SITUACOES = {CUR:'Cursando', APM:'Aprovado por média', RPM:'Reprovado por média', ANF:'Aprovado na final', RNF:'Reprovado na final', RPF:'Reprovado por falta', TRC:'Trancado'};
 
 /* =========================================================
    Utilitários
@@ -675,11 +693,13 @@ async function crud(cfg){
       if (cfg.antesDeNovo && !cfg.antesDeNovo()) return;
       abrirForm({titulo: cfg.novo, campos, salvar: async d => {
         if (cfg.porIES) d.instituicao_id_instituicao = IES();
+        if (cfg.preparar) d = cfg.preparar(d);
         await q(sb.from(cfg.tabela).insert(d)); toast('Registro cadastrado.');
         if (cfg.aposSalvar) await cfg.aposSalvar(); navegar();
       }});
     },
-    editar: i => abrirForm({titulo: 'Editar · ' + cfg.rotulo(linhas[i]), campos, valores: linhas[i], salvar: async d => {
+    editar: i => abrirForm({titulo: 'Editar · ' + cfg.rotulo(linhas[i]), campos, valores: cfg.paraForm ? cfg.paraForm(linhas[i]) : linhas[i], salvar: async d => {
+      if (cfg.preparar) d = cfg.preparar(d);
       await q(sb.from(cfg.tabela).update(d).eq(pk, linhas[i][pk])); toast('Alterações salvas.');
       if (cfg.aposSalvar) await cfg.aposSalvar(); navegar();
     }}),
@@ -714,7 +734,7 @@ let instituicoes = [], iesAtual = null;
 const FORMAS_MEDIA = {CICLOS:'Média dos ciclos', TODAS:'Média de todas as avaliações', SOMA:'Soma das notas'};
 const IES = () => iesAtual && iesAtual.id_instituicao;
 async function carregarInstituicoes(){
-  instituicoes = await q(sb.from('ac_instituicao').select('id_instituicao,nome,sigla,forma_media,media_aprovacao,falta_maxima').order('sigla'));
+  instituicoes = await q(sb.from('ac_instituicao').select('id_instituicao,nome,sigla,forma_media,media_aprovacao,falta_maxima,qtd_ciclos,media_min_final,media_final_aprovacao,extra_nome,extra_ciclos,pesos_ciclos,extra_modo,extra_peso').order('sigla'));
   let salva = null; try { salva = localStorage.getItem('ac_ies'); } catch (e) {}
   iesAtual = instituicoes.find(i => String(i.id_instituicao) === salva) || instituicoes[0] || null;
   desenharSeletorIES();
@@ -748,11 +768,11 @@ function vInstituicoes(){
   return crud({
     tabela:'ac_instituicao', pk:'id_instituicao', titulo:'Instituições', sub:'Instituições de ensino superior em que você leciona', novo:'Nova instituição',
     rotulo: r => r.sigla, vazio:'Nenhuma instituição cadastrada.',
-    consulta: () => sb.from('ac_instituicao').select('id_instituicao,nome,sigla,forma_media,media_aprovacao,falta_maxima,ac_curso(count),ac_turma(count),ac_aluno(count)').order('sigla'),
+    consulta: () => sb.from('ac_instituicao').select('id_instituicao,nome,sigla,forma_media,media_aprovacao,falta_maxima,qtd_ciclos,media_min_final,media_final_aprovacao,extra_nome,extra_ciclos,pesos_ciclos,extra_modo,extra_peso,ac_curso(count),ac_turma(count),ac_aluno(count)').order('sigla'),
     colunas:[
       {h:'Sigla', f:r=>`<b>${esc(r.sigla)}</b>${iesAtual && r.id_instituicao === iesAtual.id_instituicao ? ' <span class="tag ap">em uso</span>' : ''}`},
       {h:'Nome', f:r=>esc(r.nome)},
-      {h:'Média', f:r=>`${FORMAS_MEDIA[r.forma_media] || ''} · mín. ${Number(r.media_aprovacao).toLocaleString('pt-BR')}`},
+      {h:'Média', f:r=>`${r.qtd_ciclos} ciclo(s)${(r.pesos_ciclos || []).length ? ` (pesos ${r.pesos_ciclos.map(p => Number(p).toLocaleString('pt-BR')).join(' · ')})` : ''}${(r.extra_ciclos || []).length ? ` + ${esc(r.extra_nome)} no ${r.extra_ciclos.map(c => c + 'º').join(' e ')}${r.extra_modo === 'PESO' ? ` (peso ${Number(r.extra_peso).toLocaleString('pt-BR')})` : ' (somado)'}` : ''} · ${FORMAS_MEDIA[r.forma_media] || ''} · mín. ${Number(r.media_aprovacao).toLocaleString('pt-BR')} · final de ${Number(r.media_min_final).toLocaleString('pt-BR')} a ${(Number(r.media_aprovacao) - 0.1).toLocaleString('pt-BR')}, aprova com ${Number(r.media_final_aprovacao).toLocaleString('pt-BR')}`},
       {h:'Faltas', f:r=>`até ${Number(r.falta_maxima).toLocaleString('pt-BR')}%`, cls:'num'},
       {h:'Cursos', f:r=>cnt(r.ac_curso), cls:'num'},
       {h:'Turmas', f:r=>cnt(r.ac_turma), cls:'num'}, {h:'Alunos', f:r=>cnt(r.ac_aluno), cls:'num'}],
@@ -760,9 +780,35 @@ function vInstituicoes(){
       {nome:'nome', rotulo:'Nome da instituição', max:120, obr:true, ph:'Universidade …'},
       {nome:'sigla', rotulo:'Sigla', max:20, obr:true, ph:'FICR', ajuda:'Aparece no seletor da barra lateral e nas exportações.'},
       {nome:'forma_media', rotulo:'Cálculo da média final', tipo:'select', obr:true, padrao:'CICLOS', opcoes:Object.entries(FORMAS_MEDIA).map(([v,t]) => ({v, t}))},
-      {nome:'media_aprovacao', rotulo:'Média mínima para aprovação', tipo:'number', min:0, max:10, passo:'0.1', obr:true, padrao:7},
+      {nome:'qtd_ciclos', rotulo:'Número de ciclos', tipo:'number', min:1, max:6, obr:true, padrao:2, ajuda:'Quantas notas de ciclo cada disciplina tem (1º ciclo, 2º ciclo…).'},
+      {nome:'pesos_txt', rotulo:'Pesos dos ciclos na média (opcional)', max:60, ph:'0,2; 0,3; 0,3',
+        ajuda:'Um peso por ciclo, separados por ponto e vírgula. Em branco: todos os ciclos com o mesmo peso.'},
+      {nome:'extra_nome', rotulo:'Componente do ciclo (opcional)', max:40, ph:'Projeto integrador, ME…', ajuda:'Nota lançada à parte, além da nota do ciclo.'},
+      {nome:'extra_ciclos_txt', rotulo:'Ciclos em que o componente entra', max:20, ph:'3   ou   1, 2', ajuda:'Deixe em branco se a IES não tem componente.'},
+      {nome:'extra_modo', rotulo:'Como o componente entra', tipo:'select', obr:true, padrao:'SOMA',
+        opcoes:[{v:'SOMA', t:'Somado à nota do ciclo (total até 10)'}, {v:'PESO', t:'Com peso próprio na média'}]},
+      {nome:'extra_peso', rotulo:'Peso do componente na média', tipo:'number', min:0, max:10, passo:'0.01', padrao:0, ajuda:'Usado só quando o componente tem peso próprio.'},
+      {nome:'media_aprovacao', rotulo:'Média mínima para aprovação por média (APM)', tipo:'number', min:0, max:10, passo:'0.1', obr:true, padrao:7},
+      {nome:'media_min_final', rotulo:'Média mínima para fazer a final', tipo:'number', min:0, max:10, passo:'0.1', obr:true, padrao:4,
+        ajuda:'Abaixo dela, o aluno fica reprovado por média (RPM) sem direito à final.'},
+      {nome:'media_final_aprovacao', rotulo:'Média para aprovação na final', tipo:'number', min:0, max:10, passo:'0.1', obr:true, padrao:5,
+        ajuda:'(média + nota da final) ÷ 2. Igual ou acima: aprovado na final (ANF); abaixo: reprovado na final (RNF).'},
       {nome:'falta_maxima', rotulo:'Limite de faltas (% das aulas programadas)', tipo:'number', min:0, max:100, passo:'0.1', obr:true, padrao:25,
         ajuda:'Acima deste percentual o aluno fica reprovado por falta.'}],
+    paraForm: r => Object.assign({}, r, {extra_ciclos_txt: (r.extra_ciclos || []).join(', '),
+      pesos_txt: (r.pesos_ciclos || []).map(p => String(Number(p)).replace('.', ',')).join('; ')}),
+    preparar: d => {
+      const pt = (d.pesos_txt || '').trim(); delete d.pesos_txt;
+      d.pesos_ciclos = pt ? pt.split(/\s*;\s*/).filter(x => x !== '').map(x => Number(x.replace(',', '.'))) : [];
+      if (d.pesos_ciclos.some(x => isNaN(x) || x < 0)) throw {message: 'Pesos dos ciclos inválidos. Use números separados por ponto e vírgula, por exemplo: 0,2; 0,3; 0,3.'};
+      if (d.pesos_ciclos.length && d.pesos_ciclos.length !== Number(d.qtd_ciclos)) throw {message: `Informe ${d.qtd_ciclos} pesos, um para cada ciclo, ou deixe em branco.`};
+      d.extra_peso = Number(d.extra_peso || 0);
+      const txt = (d.extra_ciclos_txt || '').trim(); delete d.extra_ciclos_txt;
+      if (txt && !/^\d+(\s*[,;e]\s*\d+)*$/.test(txt)) throw {message: 'Informe os ciclos do componente com números separados por vírgula, por exemplo: 3  ou  1, 2.'};
+      d.extra_ciclos = txt ? [...new Set(txt.split(/\s*[,;e]\s*/).map(Number))].sort((a, b) => a - b) : [];
+      d.extra_nome = d.extra_ciclos.length ? (d.extra_nome || '').trim() || null : null;
+      return d;
+    },
     aposSalvar: async () => { await carregarInstituicoes(); },
     abrir: r => { $('#sel-ies').value = r.id_instituicao; $('#sel-ies').dispatchEvent(new Event('change')); location.hash = '#inicio'; },
     abrirTexto: 'Usar'
@@ -1366,7 +1412,7 @@ async function carregarFrequencia(id, modo){
   ]);
   const ativos = dias.filter(d => !d.bloqueado).sort((a, b) => a.data.localeCompare(b.data));
   ativos.forEach(d => d.ac_aula_conteudo.sort((a, b) => a.numero - b.numero));
-  const alunos = mats.filter(m => m.situacao !== 'TR').sort((a, b) => porNome(a.ac_aluno.nome, b.ac_aluno.nome));
+  const alunos = mats.filter(m => m.situacao !== 'TRC').sort((a, b) => porNome(a.ac_aluno.nome, b.ac_aluno.nome));
   const regs = ativos.length && alunos.length
     ? await q(sb.from('ac_aluno_aula').select('aluno_matricula,aula_id_aula,numero,falta,observacao').in('aula_id_aula', ativos.map(d => d.id_aula)))
     : [];
@@ -1704,11 +1750,11 @@ async function vNotas(id){
   const grupos = new Map();
   ofertas.forEach(o => { const k = `${o.ac_turma.semestre} · ${o.ac_turma.descricao}`; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(o); });
   const atual = ofertas.find(o => String(o.id_turmadisciplina) === String(id));
-  const regra = `${FORMAS_MEDIA[iesAtual.forma_media]} · aprovação com média ${Number(iesAtual.media_aprovacao).toLocaleString('pt-BR')} · faltas até ${limiteFaltas().toLocaleString('pt-BR')}%`;
+  const regra = `${iesAtual.qtd_ciclos || 2} ciclo(s) · ${FORMAS_MEDIA[iesAtual.forma_media]} · aprovação com média ${Number(iesAtual.media_aprovacao).toLocaleString('pt-BR')} · faltas até ${limiteFaltas().toLocaleString('pt-BR')}%`;
   let html = `<div class="cab"><div><h2>Notas${atual ? ' · ' + esc(atual.ac_disciplina.descricao) : ''}</h2><p>${atual
       ? `<span class="mono">${esc(atual.ac_disciplina.cd_disciplina)}</span> · ${esc(atual.ac_turma.descricao)} · ${TURNOS[atual.ac_turma.turno]||''} · ${esc(atual.ac_turma.semestre)}`
-      : 'Lançamento das notas das avaliações por disciplina ofertada'}</p></div>
-      ${atual ? `<div class="cab-acoes">${BOTAO_EXPORTAR}<a class="btn sec" href="#frequencia/${atual.id_turmadisciplina}" style="text-decoration:none">Frequência</a><button class="btn sec" data-a="novaAval">+ Avaliação</button></div>` : ''}</div>
+      : 'Notas das avaliações, dos ciclos, média, final e situação por disciplina ofertada'}</p></div>
+      ${atual ? `<div class="cab-acoes">${BOTAO_EXPORTAR}<a class="btn sec" href="#frequencia/${atual.id_turmadisciplina}" style="text-decoration:none">Frequência</a></div>` : ''}</div>
     <div class="card"><div class="barra">
       <label for="sel-oferta" style="font-weight:600;font-size:13.5px">Oferta</label>
       <select id="sel-oferta" style="flex:1;min-width:260px"><option value="">${ofertas.length ? 'Escolha a turma e a disciplina…' : 'Nenhuma oferta cadastrada'}</option>
@@ -1719,170 +1765,222 @@ async function vNotas(id){
   if (!atual) { C().innerHTML = html; ligarSel(); return; }
 
   const disc = atual.ac_disciplina.cd_disciplina;
-  const [avals, mats, dias] = await Promise.all([
-    q(sb.from('ac_avaliacao').select('id_avaliacao,descricao,ciclo,peso').eq('disciplina_cd_disciplina', disc).order('ciclo').order('id_avaliacao')),
-    q(sb.from('ac_aluno_disciplina').select('id_alunodisciplina,aluno_matricula,situacao,media,ac_aluno(nome)').eq('turma_disciplina_id_turmadisciplina', id)),
+  const qtdCiclos = Math.max(1, Number(iesAtual.qtd_ciclos) || 2), CICLOS = Array.from({length: qtdCiclos}, (_, k) => k + 1);
+  const extraCiclos = (iesAtual.extra_ciclos || []).map(Number).filter(c => c <= qtdCiclos), extraNome = iesAtual.extra_nome || 'Extra';
+  const temExtra = c => extraCiclos.includes(c);
+  const pesosC = (iesAtual.pesos_ciclos || []).length === qtdCiclos ? iesAtual.pesos_ciclos.map(Number) : null;
+  const pesoC = c => pesosC ? pesosC[c - 1] : 1, extraPeso = iesAtual.extra_modo === 'PESO', pesoX = Number(iesAtual.extra_peso || 0);
+  const nbr = v => Number(v).toLocaleString('pt-BR', {maximumFractionDigits: 3});
+  const minAprov = Number(iesAtual.media_aprovacao), minFinal = Number(iesAtual.media_min_final ?? 4), aprovFinal = Number(iesAtual.media_final_aprovacao ?? 5);
+  const [mats, dias] = await Promise.all([
+    q(sb.from('ac_aluno_disciplina').select('id_alunodisciplina,aluno_matricula,situacao,situacao_manual,media,media_manual,nota_final,media_final,ac_aluno(nome)').eq('turma_disciplina_id_turmadisciplina', id)),
     q(sb.from('ac_aula').select('id_aula,bloqueado,ac_aula_conteudo!ac_aula_conteudo_aula_id_aula_fkey(count)').eq('turma_disciplina_id_turmadisciplina', id))
   ]);
   mats.sort((a, b) => porNome(a.ac_aluno.nome, b.ac_aluno.nome));
-  avals.sort((a, b) => a.ciclo - b.ciclo || a.id_avaliacao - b.id_avaliacao);
   const ativos = dias.filter(d => !d.bloqueado);
   const aulasProg = ativos.reduce((s, d) => s + cnt(d.ac_aula_conteudo), 0);
-  const [notasReg, faltasReg] = await Promise.all([
-    mats.length ? q(sb.from('ac_avaliacao_aluno_disciplina').select('avaliacao_id_avaliacao,aluno_disciplina_id_alunodisciplina,nota,foto,acertos').in('aluno_disciplina_id_alunodisciplina', mats.map(m => m.id_alunodisciplina))) : [],
-    mats.length && ativos.length ? q(sb.from('ac_aluno_aula').select('aluno_matricula').eq('falta', true).in('aula_id_aula', ativos.map(d => d.id_aula))) : []
+  const ids = mats.map(m => m.id_alunodisciplina);
+  const [notasReg, faltasReg, ciclosReg, extrasReg] = await Promise.all([
+    mats.length ? q(sb.from('ac_avaliacao_aluno_disciplina').select('aluno_disciplina_id_alunodisciplina,nota,foto,acertos,ac_avaliacao(id_avaliacao,descricao,ciclo)').in('aluno_disciplina_id_alunodisciplina', ids)) : [],
+    mats.length && ativos.length ? q(sb.from('ac_aluno_aula').select('aluno_matricula').eq('falta', true).in('aula_id_aula', ativos.map(d => d.id_aula))) : [],
+    mats.length ? q(sb.from('ac_nota_ciclo').select('aluno_disciplina_id_alunodisciplina,ciclo,nota,manual').in('aluno_disciplina_id_alunodisciplina', ids)) : [],
+    mats.length && extraCiclos.length ? q(sb.from('ac_nota_extra').select('aluno_disciplina_id_alunodisciplina,ciclo,nota').in('aluno_disciplina_id_alunodisciplina', ids)) : []
   ]);
   const faltas = {}; faltasReg.forEach(f => faltas[f.aluno_matricula] = (faltas[f.aluno_matricula] || 0) + 1);
-  const nota = {}; notasReg.forEach(n => (nota[n.aluno_disciplina_id_alunodisciplina] = nota[n.aluno_disciplina_id_alunodisciplina] || {})[n.avaliacao_id_avaliacao] = Number(n.nota));
-  const original = JSON.parse(JSON.stringify(nota));
-  const fotos = {}; notasReg.forEach(n => { if (n.foto) fotos[n.aluno_disciplina_id_alunodisciplina + '|' + n.avaliacao_id_avaliacao] = n; });
-  const ciclos = [...new Set(avals.map(a => a.ciclo))];
-  const porCiclo = c => avals.filter(a => a.ciclo === c);
-  const usaCiclos = iesAtual.forma_media === 'CICLOS', usaPeso = iesAtual.forma_media !== 'SOMA';
+  // notas de avaliações de cada aluno por ciclo (origem da nota do ciclo e fotos das folhas corrigidas)
+  const origem = {};
+  notasReg.forEach(n => { if (!n.ac_avaliacao) return; const k = n.aluno_disciplina_id_alunodisciplina + '|' + n.ac_avaliacao.ciclo; (origem[k] = origem[k] || []).push(n); });
+  const est = {};
+  mats.forEach(m => est[m.id_alunodisciplina] = {nc: {}, ex: {}, media: m.media_manual && m.media != null ? Number(m.media) : null,
+    final: m.nota_final != null ? Number(m.nota_final) : null, sit: m.situacao_manual ? m.situacao : ''});
+  ciclosReg.forEach(r => { const e = est[r.aluno_disciplina_id_alunodisciplina]; if (e && r.ciclo <= qtdCiclos) e.nc[r.ciclo] = {v: Number(r.nota), manual: r.manual}; });
+  extrasReg.forEach(r => { const e = est[r.aluno_disciplina_id_alunodisciplina]; if (e && temExtra(r.ciclo)) e.ex[r.ciclo] = Number(r.nota); });
+  const original = JSON.parse(JSON.stringify(est));
 
-  if (!avals.length || !mats.length) {
-    C().innerHTML = html + `<div class="card card-corpo">${!avals.length
-      ? `A disciplina <b>${esc(atual.ac_disciplina.descricao)}</b> ainda não tem avaliações cadastradas. Use <b>+ Avaliação</b> para criar a P1, P2… de cada ciclo.`
-      : `Nenhum aluno matriculado nesta oferta. <a href="#matriculas/${id}">Matricular alunos</a>`}</div>`;
-    ligarSel(); bind(C(), {novaAval: () => novaAvaliacao()}); return;
+  if (!mats.length) {
+    C().innerHTML = html + `<div class="card card-corpo">Nenhum aluno matriculado nesta oferta. <a href="#matriculas/${id}">Matricular alunos</a></div>`;
+    ligarSel(); return;
   }
 
-  const media1 = v => v == null ? null : Math.round(v * 10) / 10;
-  const calc = adid => {
-    const ns = nota[adid] || {}, tem = a => ns[a.id_avaliacao] != null && !isNaN(ns[a.id_avaliacao]);
-    const ok = avals.filter(tem), mc = {};
-    const pond = l => { const sp = l.reduce((s, a) => s + Number(a.peso), 0); return sp ? l.reduce((s, a) => s + ns[a.id_avaliacao] * Number(a.peso), 0) / sp : null; };
-    ciclos.forEach(c => { const l = porCiclo(c).filter(tem); mc[c] = l.length ? pond(l) : null; });
-    let media = null;
-    if (ok.length) {
-      if (iesAtual.forma_media === 'TODAS') media = pond(ok);
-      else if (iesAtual.forma_media === 'SOMA') media = Math.min(10, ok.reduce((s, a) => s + ns[a.id_avaliacao], 0));
-      else { const vs = ciclos.map(c => mc[c]).filter(v => v != null); media = vs.reduce((s, v) => s + v, 0) / vs.length; }
-    }
-    return {media: media1(media), mc, completo: ok.length === avals.length};
-  };
-  const situacao = (m, r) => {
-    if (m.situacao === 'TR') return 'TR';
-    if (aulasProg && (faltas[m.aluno_matricula] || 0) * 100 / aulasProg > limiteFaltas()) return 'RF';
-    if (r.completo) return r.media >= Number(iesAtual.media_aprovacao) ? 'AP' : 'RN';
-    return 'CU';
-  };
-  const tagSit = s => `<span class="tag ${s === 'AP' ? 'ap' : (s === 'RN' || s === 'RF') ? 'rp' : ''}">${SITUACOES[s] || s}</span>`;
+  const r1 = v => v == null || isNaN(v) ? null : Math.round(v * 10) / 10;
   const fmt = v => v == null ? '—' : v.toLocaleString('pt-BR', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+  const fmtIn = v => v == null ? '' : String(v);
+  const pctFaltas = m => aulasProg ? (faltas[m.aluno_matricula] || 0) * 100 / aulasProg : 0;
+  const nc = (e, c) => e.nc[c] && e.nc[c].v != null ? e.nc[c].v : null;
+  // mesmo cálculo do banco (ac_recalcular_oferta)
+  const calc = m => {
+    const e = est[m.id_alunodisciplina], valor = {}, total = {};
+    CICLOS.forEach(c => {
+      valor[c] = nc(e, c);
+      total[c] = !temExtra(c) ? valor[c] : (valor[c] != null && e.ex[c] != null ? (extraPeso ? valor[c] : r1(Math.min(10, valor[c] + e.ex[c]))) : null);
+    });
+    let mediaAuto = null;
+    if (CICLOS.every(c => total[c] != null)) {
+      if (iesAtual.forma_media === 'SOMA') mediaAuto = Math.min(10, CICLOS.reduce((s, c) => s + total[c] + (extraPeso && temExtra(c) ? e.ex[c] : 0), 0));
+      else {
+        let pond = 0, ws = 0;
+        CICLOS.forEach(c => { pond += pesoC(c) * total[c]; ws += pesoC(c); if (extraPeso && temExtra(c)) { pond += pesoX * e.ex[c]; ws += pesoX; } });
+        mediaAuto = ws ? pond / ws : null;
+      }
+    }
+    mediaAuto = r1(mediaAuto);
+    const media = e.media != null ? e.media : mediaAuto;
+    const vaiFinal = media != null && media < minAprov && media >= minFinal;
+    const mf = vaiFinal && e.final != null ? r1((media + e.final) / 2) : null;
+    let sitAuto;
+    if (aulasProg && pctFaltas(m) > limiteFaltas()) sitAuto = 'RPF';
+    else if (media == null) sitAuto = 'CUR';
+    else if (media >= minAprov) sitAuto = 'APM';
+    else if (media < minFinal) sitAuto = 'RPM';
+    else if (mf == null) sitAuto = 'CUR';
+    else sitAuto = mf >= aprovFinal ? 'ANF' : 'RNF';
+    return {valor, total, mediaAuto, media, vaiFinal, mf, sitAuto, sit: e.sit || sitAuto};
+  };
+  const optsSit = (m, r) => `<option value="">Automática: ${esc(SITUACOES[r.sitAuto])}</option>` +
+    Object.entries(SITUACOES).map(([v, t]) => `<option value="${v}" ${est[m.id_alunodisciplina].sit === v ? 'selected' : ''}>${v} · ${esc(t)}</option>`).join('');
+  const descOrigem = (adid, c) => (origem[adid + '|' + c] || []).map(n => `${n.ac_avaliacao.descricao}: ${fmt(Number(n.nota))}`).join(' · ');
+  const comFoto = (adid, c) => (origem[adid + '|' + c] || []).filter(n => n.foto);
 
-  const cab1 = ciclos.map((c, j) => `<th class="ciclo-grupo ${j % 2 ? 'alt' : ''}" colspan="${porCiclo(c).length + (usaCiclos ? 1 : 0)}">${c}º ciclo</th>`).join('');
-  const cab2 = ciclos.map((c, j) => porCiclo(c).map((a, k) => `<th class="col-nota ${j % 2 ? 'alt' : ''} ${k === 0 ? 'ini-dia' : ''}">
-      <button type="button" class="aval-cab" data-aval="${a.id_avaliacao}" title="Renomear, mudar o ciclo ou o peso">${esc(a.descricao)}</button>${
-        usaPeso ? `<small class="peso-cab">peso ${Number(a.peso).toLocaleString('pt-BR', {maximumFractionDigits: 2})}</small>` : ''}</th>`).join('')
-      + (usaCiclos ? `<th class="col-nota mc ${j % 2 ? 'alt' : ''}">Média</th>` : '')).join('');
+  const cab1 = CICLOS.map((c, j) => `<th class="ciclo-grupo ${j % 2 ? 'alt' : ''}" colspan="${1 + (temExtra(c) ? (extraPeso ? 1 : 2) : 0)}">${c}º ciclo${pesosC ? ` · peso ${nbr(pesoC(c))}` : ''}</th>`).join('');
+  const cab2 = CICLOS.map((c, j) => `<th class="col-nota mc ini-dia ${j % 2 ? 'alt' : ''}" title="Vem das avaliações do ciclo, ou é digitada">Nota</th>`
+      + (temExtra(c) ? (extraPeso ? `<th class="col-nota mc ${j % 2 ? 'alt' : ''}" title="Com peso próprio na média">${esc(extraNome)}<small class="peso-cab">peso ${nbr(pesoX)}</small></th>`
+          : `<th class="col-nota mc ${j % 2 ? 'alt' : ''}" title="Somado à nota do ciclo">${esc(extraNome)}</th><th class="col-nota mc tot ${j % 2 ? 'alt' : ''}" title="Nota + ${esc(extraNome)} (até 10)">Total</th>`) : '')).join('');
+  const inp = (cls, col, adid, valor, manual, rotulo, extra = '') => `<input type="number" class="in-nota ${cls}${manual ? ' manual' : ''}" min="0" max="10" step="0.1" inputmode="decimal"
+      data-ad="${adid}" data-col="${col}" value="${fmtIn(valor)}" aria-label="${esc(rotulo)}" ${extra}>`;
 
   C().innerHTML = html + `
     <div class="card chamada periodo notas">
-      <div class="card-cab"><h3>${mats.length} aluno(s) · ${avals.length} avaliação(ões)</h3>
+      <div class="card-cab"><h3>${mats.length} aluno(s) · ${qtdCiclos} ciclo(s)</h3>
         <div class="cab-acoes"><span id="aviso-salvar" class="aviso-salvar"></span><button class="btn peq" data-a="salvar">Salvar notas</button></div></div>
+      <p class="legenda-notas">A nota de cada ciclo recebe automaticamente as notas das avaliações daquele ciclo (lançadas ou corrigidas pelo celular) — <span class="auto-ex">em azul</span>.
+        Você também pode digitá-la diretamente (em negrito). Final para média de ${minFinal.toLocaleString('pt-BR')} a ${(minAprov - 0.1).toLocaleString('pt-BR')}: aprovado se (média + final) ÷ 2 ≥ ${aprovFinal.toLocaleString('pt-BR')}.</p>
       <div class="rolagem"><table>
         <thead><tr><th rowspan="2" class="fixa num fx-n">Nº</th><th rowspan="2" class="fixa nome-fixo">Aluno</th>${cab1}
-          <th rowspan="2" class="num">Média final</th><th rowspan="2" class="num" title="Faltas sobre as aulas programadas">% de faltas</th><th rowspan="2">Situação</th></tr>
+          <th rowspan="2" class="num col-bol ini-dia">Média</th><th rowspan="2" class="num col-bol">Final</th><th rowspan="2" class="num" title="(média + final) ÷ 2">Média c/ final</th>
+          <th rowspan="2" class="num" title="Faltas sobre as aulas programadas">% de faltas</th><th rowspan="2">Situação</th></tr>
           <tr>${cab2}</tr></thead>
-        <tbody>${mats.map((m, i) => `<tr data-ad="${m.id_alunodisciplina}">
+        <tbody>${mats.map((m, i) => { const adid = m.id_alunodisciplina, e = est[adid], r = calc(m); return `<tr data-ad="${adid}">
           <td class="fixa num fx-n">${i + 1}</td><td class="fixa nome-fixo"><span class="nw">${esc(m.ac_aluno.nome)}</span><small class="mono">${esc(m.aluno_matricula)}</small></td>
-          ${ciclos.map((c, j) => porCiclo(c).map((a, k) => `<td class="col-nota ${j % 2 ? 'alt' : ''} ${k === 0 ? 'ini-dia' : ''}">
-              <input type="number" class="in-nota" min="0" max="10" step="0.1" inputmode="decimal" data-ad="${m.id_alunodisciplina}" data-av="${a.id_avaliacao}"
-                value="${(nota[m.id_alunodisciplina] || {})[a.id_avaliacao] ?? ''}" aria-label="${esc(a.descricao)} de ${esc(m.ac_aluno.nome)}">${
-              fotos[m.id_alunodisciplina + '|' + a.id_avaliacao] ? `<button type="button" class="ver-foto" data-ad="${m.id_alunodisciplina}" data-av="${a.id_avaliacao}" title="Ver a folha de respostas corrigida">📷</button>` : ''}</td>`).join('')
-            + (usaCiclos ? `<td class="col-nota mc ${j % 2 ? 'alt' : ''}" data-mc="${c}"></td>` : '')).join('')}
-          <td class="num media-final"></td>
-          <td class="num pct">${aulasProg ? fmt(Math.round((faltas[m.aluno_matricula] || 0) * 1000 / aulasProg) / 10) + '%' : '—'}</td>
-          <td class="sit"></td></tr>`).join('')}</tbody></table></div>
+          ${CICLOS.map((c, j) => `<td class="col-nota mc ini-dia ${j % 2 ? 'alt' : ''}">${inp('in-ciclo', 'c' + c, adid, nc(e, c), e.nc[c] && e.nc[c].manual, `Nota do ${c}º ciclo de ${m.ac_aluno.nome}`, `data-c="${c}"`)}${
+              comFoto(adid, c).length ? `<button type="button" class="ver-foto" data-ad="${adid}" data-c="${c}" title="Ver a folha de respostas corrigida">📷</button>` : ''}</td>`
+            + (temExtra(c) ? `<td class="col-nota mc ${j % 2 ? 'alt' : ''}">${inp('in-extra', 'x' + c, adid, e.ex[c] ?? null, true, `${extraNome} do ${c}º ciclo de ${m.ac_aluno.nome}`, `data-c="${c}"`)}</td>${
+                extraPeso ? '' : `<td class="col-nota mc tot ${j % 2 ? 'alt' : ''}" data-tot="${c}"></td>`}` : '')).join('')}
+          <td class="num col-bol ini-dia">${inp('in-media', 'media', adid, e.media, e.media != null, `Média de ${m.ac_aluno.nome}`)}</td>
+          <td class="num col-bol">${inp('in-final', 'final', adid, e.final, true, `Nota da final de ${m.ac_aluno.nome}`)}</td>
+          <td class="num mf"></td>
+          <td class="num pct ${pctFaltas(m) > limiteFaltas() ? 'baixa' : ''}">${aulasProg ? fmt(Math.round(pctFaltas(m) * 10) / 10) + '%' : '—'}</td>
+          <td class="sit"><select class="sel-sit" data-ad="${adid}" aria-label="Situação de ${esc(m.ac_aluno.nome)}">${optsSit(m, r)}</select></td></tr>`; }).join('')}</tbody></table></div>
     </div>`;
   ligarSel();
 
   let mexeu = false;
   const atualizar = adid => {
-    const tr = C().querySelector(`tr[data-ad="${adid}"]`), m = mats.find(x => String(x.id_alunodisciplina) === String(adid)), r = calc(adid);
-    if (usaCiclos) ciclos.forEach(c => tr.querySelector(`[data-mc="${c}"]`).textContent = fmt(media1(r.mc[c])));
-    const mf = tr.querySelector('.media-final');
-    mf.innerHTML = `${fmt(r.media)}${r.media != null && !r.completo ? ' <small>parcial</small>' : ''}`;
-    mf.classList.toggle('baixa', r.media != null && r.media < Number(iesAtual.media_aprovacao));
-    tr.querySelector('.sit').innerHTML = tagSit(situacao(m, r));
-    const pf = aulasProg ? (faltas[m.aluno_matricula] || 0) * 100 / aulasProg : 0;
-    tr.querySelector('.pct').classList.toggle('baixa', pf > limiteFaltas());
+    const tr = C().querySelector(`tr[data-ad="${adid}"]`), m = mats.find(x => String(x.id_alunodisciplina) === String(adid)), r = calc(m), e = est[adid];
+    CICLOS.forEach(c => {
+      const el = tr.querySelector(`[data-col="c${c}"]`), info = e.nc[c] || {};
+      el.classList.toggle('manual', !!info.manual && info.v != null);
+      el.classList.toggle('da-aval', !info.manual && info.v != null);
+      el.title = !info.manual && info.v != null ? 'Das avaliações do ciclo — ' + descOrigem(adid, c) : (info.manual && info.v != null ? 'Nota digitada' : (descOrigem(adid, c) ? 'Avaliações: ' + descOrigem(adid, c) : ''));
+      el.classList.toggle('baixa', (!temExtra(c) || extraPeso) && r.valor[c] != null && r.valor[c] < minAprov);
+      const tt = tr.querySelector(`[data-tot="${c}"]`);
+      if (tt) { tt.textContent = fmt(r.total[c]); tt.classList.toggle('baixa', r.total[c] != null && r.total[c] < minAprov); }
+    });
+    const em = tr.querySelector('[data-col="media"]');
+    em.placeholder = fmtIn(r.mediaAuto); em.classList.toggle('manual', e.media != null);
+    em.classList.toggle('baixa', r.media != null && r.media < minAprov);
+    const ef = tr.querySelector('[data-col="final"]');
+    ef.classList.toggle('precisa', r.vaiFinal && e.final == null);
+    ef.title = r.vaiFinal ? 'Aluno em final' : (r.media == null ? '' : 'A final só conta quando a média fica entre ' + minFinal.toLocaleString('pt-BR') + ' e ' + (minAprov - 0.1).toLocaleString('pt-BR'));
+    const mf = tr.querySelector('.mf'); mf.textContent = fmt(r.mf); mf.classList.toggle('baixa', r.mf != null && r.mf < aprovFinal);
+    const sel = tr.querySelector('.sel-sit');
+    sel.options[0].textContent = 'Automática: ' + SITUACOES[r.sitAuto] + (r.sitAuto === 'CUR' && r.vaiFinal ? ' (final pendente)' : '');
+    sel.className = 'sel-sit ' + (['APM', 'ANF'].includes(r.sit) ? 'ap' : ['RPM', 'RNF', 'RPF'].includes(r.sit) ? 'rp' : '') + (e.sit ? ' manual' : '');
   };
   mats.forEach(m => atualizar(m.id_alunodisciplina));
   C().querySelectorAll('.ver-foto').forEach(b => b.onclick = async () => {
-    const reg = fotos[b.dataset.ad + '|' + b.dataset.av], m = mats.find(x => String(x.id_alunodisciplina) === b.dataset.ad), av = avals.find(x => String(x.id_avaliacao) === b.dataset.av);
+    const m = mats.find(x => String(x.id_alunodisciplina) === b.dataset.ad), regs = comFoto(b.dataset.ad, b.dataset.c);
     try {
-      const {data, error} = await sb.storage.from('ac-folhas').createSignedUrl(reg.foto, 600);
-      if (error) throw error;
-      abrirModal(`<h3>${esc(m.ac_aluno.nome)} · ${esc(av.descricao)}</h3>
-        <p class="ajuda">Nota ${Number(reg.nota).toLocaleString('pt-BR', {minimumFractionDigits: 1})}${reg.acertos != null ? ` · ${reg.acertos} acerto(s)` : ''} · matrícula ${esc(m.aluno_matricula)}</p>
-        <img src="${data.signedUrl}" alt="Folha de respostas de ${esc(m.ac_aluno.nome)}" style="width:100%;border-radius:8px;border:1px solid var(--linha)">
-        <div class="modal-acoes"><a class="btn sec" href="${data.signedUrl}" target="_blank" rel="noopener" style="text-decoration:none">Abrir em tamanho original</a><button type="button" class="btn" data-fechar>Fechar</button></div>`, true);
+      const imgs = [];
+      for (const reg of regs) {
+        const {data, error} = await sb.storage.from('ac-folhas').createSignedUrl(reg.foto, 600);
+        if (error) throw error;
+        imgs.push(`<p class="ajuda">${esc(reg.ac_avaliacao.descricao)} · nota ${Number(reg.nota).toLocaleString('pt-BR', {minimumFractionDigits: 1})}${reg.acertos != null ? ` · ${reg.acertos} acerto(s)` : ''}
+          · <a href="${data.signedUrl}" target="_blank" rel="noopener">tamanho original</a></p>
+          <img src="${data.signedUrl}" alt="Folha de respostas de ${esc(m.ac_aluno.nome)}" style="width:100%;border-radius:8px;border:1px solid var(--linha);margin-bottom:10px">`);
+      }
+      abrirModal(`<h3>${esc(m.ac_aluno.nome)} · ${b.dataset.c}º ciclo</h3>${imgs.join('')}
+        <div class="modal-acoes"><button type="button" class="btn" data-fechar>Fechar</button></div>`, true);
     } catch (err) { toast('Não foi possível abrir a foto: ' + erroMsg(err), 'erro'); }
   });
   const marcar = () => { mexeu = true; $('#aviso-salvar').textContent = 'Notas não salvas'; };
 
-  const entradas = [...C().querySelectorAll('.in-nota')];
-  entradas.forEach(inp => {
-    inp.addEventListener('input', () => {
-      const v = inp.value === '' ? null : Number(String(inp.value).replace(',', '.'));
-      inp.classList.toggle('invalida', v != null && (isNaN(v) || v < 0 || v > 10));
-      (nota[inp.dataset.ad] = nota[inp.dataset.ad] || {})[inp.dataset.av] = v;
-      atualizar(inp.dataset.ad); marcar();
+  const entradas = [...C().querySelectorAll('input.in-nota')];
+  entradas.forEach(el => {
+    el.addEventListener('input', () => {
+      const v = el.value === '' ? null : Number(String(el.value).replace(',', '.'));
+      el.classList.toggle('invalida', v != null && (isNaN(v) || v < 0 || v > 10));
+      const e = est[el.dataset.ad], col = el.dataset.col;
+      if (col === 'media') e.media = v;
+      else if (col === 'final') e.final = v;
+      else if (col[0] === 'x') e.ex[el.dataset.c] = v;
+      else e.nc[el.dataset.c] = {v, manual: true};
+      atualizar(el.dataset.ad); marcar();
     });
-    // Enter desce para o próximo aluno na mesma avaliação
-    inp.addEventListener('keydown', e => {
-      if (e.key !== 'Enter') return; e.preventDefault();
-      const col = entradas.filter(x => x.dataset.av === inp.dataset.av), k = col.indexOf(inp);
+    el.addEventListener('keydown', ev => {
+      if (ev.key !== 'Enter') return; ev.preventDefault();
+      const col = entradas.filter(x => x.dataset.col === el.dataset.col), k = col.indexOf(el);
       (col[k + 1] || col[0]).focus(); (col[k + 1] || col[0]).select();
     });
   });
-
-  function novaAvaliacao(){
-    abrirForm({titulo: `Nova avaliação · ${atual.ac_disciplina.descricao}`, valores: {ciclo: ciclos.length ? ciclos[ciclos.length - 1] : 1},
-      campos: [{nome:'descricao', rotulo:'Descrição', max:50, obr:true, ph:'P1, Trabalho, Projeto…', sugestoes:['P1', 'P2', 'P3', 'Trabalho', 'Projeto', 'Seminário', 'Lista de exercícios']},
-               {nome:'ciclo', rotulo:'Ciclo', tipo:'number', min:1, max:20, obr:true},
-               {nome:'peso', rotulo:'Peso da avaliação', tipo:'number', min:0.01, max:10, passo:'0.01', obr:true, padrao:1, ajuda:'Quanto esta avaliação conta na média.'}],
-      salvar: async d => {
-        if (mexeu && !confirm('Há notas não salvas. Criar a avaliação mesmo assim? As notas digitadas serão descartadas.')) return;
-        await q(sb.from('ac_avaliacao').insert(Object.assign(d, {disciplina_cd_disciplina: disc})));
-        toast('Avaliação criada. Ela vale para todas as turmas desta disciplina.'); navegar();
-      }});
-  }
-  C().querySelectorAll('[data-aval]').forEach(b => b.addEventListener('click', () => {
-    const a = avals.find(x => String(x.id_avaliacao) === b.dataset.aval);
-    abrirForm({titulo: 'Avaliação', valores: a,
-      campos: [{nome:'descricao', rotulo:'Descrição', max:50, obr:true}, {nome:'ciclo', rotulo:'Ciclo', tipo:'number', min:1, max:20, obr:true},
-               {nome:'peso', rotulo:'Peso da avaliação', tipo:'number', min:0.01, max:10, passo:'0.01', obr:true, ajuda:'Quanto esta avaliação conta na média.'}],
-      salvar: async d => { await q(sb.from('ac_avaliacao').update(d).eq('id_avaliacao', a.id_avaliacao)); await q(sb.rpc('ac_recalcular_oferta', {p_oferta: Number(id)})); toast('Avaliação atualizada.'); navegar(); }});
-  }));
+  C().querySelectorAll('.sel-sit').forEach(s => s.addEventListener('change', () => { est[s.dataset.ad].sit = s.value; atualizar(s.dataset.ad); marcar(); }));
 
   fonteExport = () => ({
     titulo: `Notas · ${atual.ac_disciplina.descricao}`,
     sub: `${disc} · ${atual.ac_turma.descricao} · ${atual.ac_turma.semestre} · ${regra}`,
-    cabecalho: ['Nº', 'Matrícula', 'Nome', ...ciclos.flatMap(c => [...porCiclo(c).map(a => `${c}º ciclo · ${a.descricao}${usaPeso ? ` (peso ${String(Number(a.peso)).replace('.', ',')})` : ''}`), ...(usaCiclos ? [`Média ${c}º ciclo`] : [])]), 'Média final', '% de faltas', 'Situação'],
-    linhas: mats.map((m, i) => { const r = calc(m.id_alunodisciplina), ns = nota[m.id_alunodisciplina] || {};
+    cabecalho: ['Nº', 'Matrícula', 'Nome', ...CICLOS.flatMap(c => [`Nota do ${c}º ciclo`, ...(temExtra(c) ? [`${extraNome} do ${c}º ciclo`, ...(extraPeso ? [] : [`Total do ${c}º ciclo`])] : [])]),
+      'Média', 'Final', 'Média c/ final', '% de faltas', 'Situação'],
+    linhas: mats.map((m, i) => { const r = calc(m), e = est[m.id_alunodisciplina];
       return [i + 1, m.aluno_matricula, m.ac_aluno.nome,
-        ...ciclos.flatMap(c => [...porCiclo(c).map(a => ns[a.id_avaliacao] ?? ''), ...(usaCiclos ? [media1(r.mc[c]) ?? ''] : [])]),
-        r.media ?? '', aulasProg ? Math.round((faltas[m.aluno_matricula] || 0) * 1000 / aulasProg) / 10 : '', SITUACOES[situacao(m, r)]]; })
+        ...CICLOS.flatMap(c => [r.valor[c] ?? '', ...(temExtra(c) ? [e.ex[c] ?? '', ...(extraPeso ? [] : [r.total[c] ?? ''])] : [])]),
+        r.media ?? '', e.final ?? '', r.mf ?? '', aulasProg ? Math.round(pctFaltas(m) * 10) / 10 : '', `${r.sit} · ${SITUACOES[r.sit]}`]; })
   });
 
   bind(C(), {
-    novaAval: () => novaAvaliacao(),
     salvar: async (_, b) => {
       if (C().querySelector('.in-nota.invalida')) return toast('Há notas fora do intervalo de 0 a 10.', 'erro');
-      const gravar = [], apagar = [];
-      mats.forEach(m => avals.forEach(a => {
-        const v = (nota[m.id_alunodisciplina] || {})[a.id_avaliacao], o = (original[m.id_alunodisciplina] || {})[a.id_avaliacao];
-        if (v != null && v !== o) gravar.push({avaliacao_id_avaliacao: a.id_avaliacao, aluno_disciplina_id_alunodisciplina: m.id_alunodisciplina, nota: Math.round(v * 10) / 10});
-        if (v == null && o != null) apagar.push([a.id_avaliacao, m.id_alunodisciplina]);
-      }));
+      const ciclosGravar = [], ciclosApagar = [], extrasGravar = [], extrasApagar = [], mats2 = [];
+      const nv = v => v == null ? null : Math.round(v * 10) / 10;
+      mats.forEach(m => {
+        const adid = m.id_alunodisciplina, e = est[adid], o = original[adid];
+        CICLOS.forEach(c => {
+          const n = e.nc[c] || {}, on = o.nc[c] || {};
+          if (n.manual && (n.v ?? null) !== (on.v ?? null)) {
+            if (n.v != null) ciclosGravar.push({aluno_disciplina_id_alunodisciplina: adid, ciclo: c, nota: nv(n.v), manual: true});
+            else if (on.v != null) ciclosApagar.push([adid, c]);
+          }
+          if (temExtra(c)) {
+            const x = e.ex[c] ?? null, ox = o.ex[c] ?? null;
+            if (x != null && x !== ox) extrasGravar.push({aluno_disciplina_id_alunodisciplina: adid, ciclo: c, nota: nv(x)});
+            if (x == null && ox != null) extrasApagar.push([adid, c]);
+          }
+        });
+        if (e.media !== o.media || e.final !== o.final || e.sit !== o.sit) {
+          const upd = {media_manual: e.media != null, nota_final: nv(e.final), situacao_manual: !!e.sit};
+          if (e.media != null) upd.media = nv(e.media);
+          if (e.sit) upd.situacao = e.sit;
+          mats2.push([adid, upd]);
+        }
+      });
       b.disabled = true;
       try {
-        if (gravar.length) await q(sb.from('ac_avaliacao_aluno_disciplina').upsert(gravar, {onConflict: 'avaliacao_id_avaliacao,aluno_disciplina_id_alunodisciplina'}));
-        for (const [av, ad] of apagar) await q(sb.from('ac_avaliacao_aluno_disciplina').delete().eq('avaliacao_id_avaliacao', av).eq('aluno_disciplina_id_alunodisciplina', ad));
+        if (ciclosGravar.length) await q(sb.from('ac_nota_ciclo').upsert(ciclosGravar, {onConflict: 'aluno_disciplina_id_alunodisciplina,ciclo'}));
+        for (const [ad, c] of ciclosApagar) await q(sb.from('ac_nota_ciclo').delete().eq('aluno_disciplina_id_alunodisciplina', ad).eq('ciclo', c));
+        if (extrasGravar.length) await q(sb.from('ac_nota_extra').upsert(extrasGravar, {onConflict: 'aluno_disciplina_id_alunodisciplina,ciclo'}));
+        for (const [ad, c] of extrasApagar) await q(sb.from('ac_nota_extra').delete().eq('aluno_disciplina_id_alunodisciplina', ad).eq('ciclo', c));
+        for (const [ad, upd] of mats2) await q(sb.from('ac_aluno_disciplina').update(upd).eq('id_alunodisciplina', ad));
         await q(sb.rpc('ac_recalcular_oferta', {p_oferta: Number(id)}));
-        toast(`Notas salvas (${gravar.length} lançada(s)${apagar.length ? `, ${apagar.length} apagada(s)` : ''}). Médias e situações atualizadas.`);
+        const total = ciclosGravar.length + ciclosApagar.length + extrasGravar.length + extrasApagar.length + mats2.length;
+        toast(total ? 'Notas salvas. Médias e situações atualizadas.' : 'Nada mudou desde o último salvamento.');
         mexeu = false; navegar();
       } catch (e) { toast(erroMsg(e), 'erro'); b.disabled = false; }
     }
@@ -1962,11 +2060,10 @@ function svgFolha(D, versao = 1, totalVersoes = 1){
     ${t(14, 28.5, `${a.descricao} · ${a.ciclo}º ciclo · ${nq} questão(ões)`, 'font-size="3.6"')}
     ${t(14, 37, 'Nome: ________________________________________________', 'font-size="3.6"')}
     ${t(14, 44, 'Turma: ____________________     Data: ____/____/______', 'font-size="3.6"')}
-    ${t(totalVersoes > 1 ? 120 : 150, 17, 'Prof. Fred Lucena', 'font-size="3" fill="#555"')}
-    ${totalVersoes > 1 ? `<rect x="160" y="10" width="36" height="16" rx="2" fill="none" stroke="#000" stroke-width="0.6"/>${t(178, 16.2, 'VERSÃO', 'font-size="3" text-anchor="middle" font-weight="700"')}${t(178, 23.6, versao, 'font-size="7.5" text-anchor="middle" font-weight="700"')}` : ''}
+    ${t(150, 17, 'Prof. Fred Lucena', 'font-size="3" fill="#555"')}
     <g fill="#000">${OMR.fid.map(([x, y]) => `<rect x="${x}" y="${y}" width="${OMR.fidLado}" height="${OMR.fidLado}"/>`).join('')}</g>
     <g fill="#000">${qrRects}</g>
-    ${t(OMR.qr.x + OMR.qr.lado / 2, OMR.qr.y + OMR.qr.lado + 4, `Avaliação ${a.id_avaliacao} · ${a.ciclo}º ciclo${totalVersoes > 1 ? ` · versão ${versao}` : ''}`, 'font-size="2.8" text-anchor="middle"')}
+    ${t(OMR.qr.x + OMR.qr.lado / 2, OMR.qr.y + OMR.qr.lado + 4, `Avaliação ${a.id_avaliacao} · ${a.ciclo}º ciclo`, 'font-size="2.8" text-anchor="middle"')}
     ${t(24, 62.5, 'MATRÍCULA — escreva só os números e marque um dígito por coluna', 'font-size="3" font-weight="700"')}`;
   for (let c = 0; c < nd; c++) {
     const [x] = posDigito(c, 0);
@@ -1990,14 +2087,117 @@ function svgFolha(D, versao = 1, totalVersoes = 1){
     }
   }
   s += t(105, 293, 'Use caneta preta ou azul-escura e preencha a bolinha por completo. Não dobre nem rasure esta folha.', 'font-size="2.8" text-anchor="middle" fill="#333"');
+  s += t(198, 8, 'V' + versao, 'font-size="3" text-anchor="end" fill="#555"');
   return s + '</svg>';
+}
+
+/* Enunciado com colunas: linhas separadas por tabulação (como vêm do Word) viram uma tabela alinhada;
+   o "(     )" de questões de relacionar colunas fica numa coluna própria, para os parênteses ficarem alinhados. */
+function enunciadoHtml(texto, prefixo = '', sufixo = ''){
+  const blocos = []; let tab = null, espaco = false;
+  String(texto || '').replace(/\r/g, '').split('\n').forEach(l => {
+    if (!l.trim()) { if (tab) tab.espacoPendente = true; else espaco = true; return; }
+    if (l.includes('\t')) {
+      const cels = [];
+      l.split(/\t+/).map(c => c.trim()).filter(c => c !== '').forEach(c => {
+        const m = c.match(/^(\(\s*\))\s*(.*)$/);
+        if (m) { cels.push(m[1]); if (m[2]) cels.push(m[2]); } else cels.push(c);
+      });
+      if (!tab) { if (espaco && blocos.length) blocos.push({t: 'esp'}); espaco = false; tab = {t: 'tab', linhas: []}; blocos.push(tab); }
+      cels.espaco = tab.espacoPendente; tab.espacoPendente = false;
+      tab.linhas.push(cels);
+      return;
+    }
+    if (tab) { if (tab.espacoPendente) espaco = true; tab = null; }
+    if (espaco && blocos.length) blocos.push({t: 'esp'});
+    espaco = false;
+    blocos.push({t: 'p', h: esc(l.replace(/\s+$/, ''))});
+  });
+  if (prefixo) { if (blocos[0] && blocos[0].t === 'p') blocos[0].h = prefixo + ' ' + blocos[0].h; else blocos.unshift({t: 'p', h: prefixo}); }
+  if (sufixo) { const ps = blocos.filter(b => b.t === 'p'), u = ps[ps.length - 1]; if (u) u.h += ' ' + sufixo; else blocos.push({t: 'p', h: sufixo}); }
+  return blocos.map(b => {
+    if (b.t === 'esp') return '<div class="enun-esp"></div>';
+    if (b.t === 'p') return `<div class="enun-p">${b.h}</div>`;
+    const n = Math.max(...b.linhas.map(r => r.length));
+    return `<table class="enun-tab">${b.linhas.map(r => `<tr${r.espaco ? ' class="gap"' : ''}>${r.map((c, k) =>
+      `<td${k === r.length - 1 && r.length < n ? ` colspan="${n - k}"` : ''}${/^\(\s*\)$/.test(c) ? ' class="par"' : ''}>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`;
+  }).join('');
+}
+const CSS_ENUNCIADO = `.enun-p{white-space:pre-wrap}.enun-esp{height:.6em}.enun-tab{border-collapse:collapse;margin:2px 0}
+  .enun-tab td{padding:1px 12px 1px 0;vertical-align:top}.enun-tab td:not(:last-child){white-space:nowrap}.enun-tab td.par{white-space:pre}
+  .enun-tab tr.gap td{padding-top:.5em}`;
+
+/* ---------- Primeira página da prova (fornecida pelo professor) ---------- */
+const LIB_PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';
+const LIB_PDFJS_WORKER = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+const caminhoCapa = idAval => `capas/${idAval}.jpg`;
+async function urlCapa(idAval){
+  const {data, error} = await sb.storage.from('ac-folhas').createSignedUrl(caminhoCapa(idAval), 900);
+  return error ? null : data.signedUrl;
+}
+/* converte imagem ou 1ª página de PDF num JPEG A4 retrato (150 dpi), com fundo branco */
+async function capaParaJpeg(file){
+  let fonte;
+  if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+    await carregar(LIB_PDFJS);
+    pdfjsLib.GlobalWorkerOptions.workerSrc = LIB_PDFJS_WORKER;
+    const pdf = await pdfjsLib.getDocument({data: await file.arrayBuffer()}).promise;
+    const pag = await pdf.getPage(1), vp0 = pag.getViewport({scale: 1});
+    const vp = pag.getViewport({scale: 1754 / Math.max(vp0.width, vp0.height)});
+    fonte = document.createElement('canvas'); fonte.width = Math.round(vp.width); fonte.height = Math.round(vp.height);
+    const cx = fonte.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, fonte.width, fonte.height);
+    await pag.render({canvasContext: cx, viewport: vp}).promise;
+  } else if (file.type.startsWith('image/')) {
+    fonte = await abrirImagem(file);
+  } else throw {message: 'Envie um PDF ou uma imagem (PNG ou JPG).'};
+  const W = 1240, H = 1754, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, H);
+  const fw = fonte.naturalWidth || fonte.width, fh = fonte.naturalHeight || fonte.height, e = Math.min(W / fw, H / fh);
+  cx.drawImage(fonte, (W - fw * e) / 2, (H - fh * e) / 2, fw * e, fh * e);
+  return c;
+}
+async function fornecerPrimeiraPagina(idAval){
+  const atual = await urlCapa(idAval);
+  abrirModal(`<h3>Fornecer primeira página</h3>
+    <p class="ajuda">Esta página entra como a primeira folha de cada prova impressa (cabeçalho, identificação do aluno, instruções…). Envie um PDF (só a 1ª página é usada) ou uma imagem, em A4 retrato.</p>
+    <div class="capa-grade"><div class="capa-prev" id="capa-prev">${atual ? `<img src="${atual}" alt="Primeira página atual">` : '<span>Nenhuma primeira página fornecida.</span>'}</div>
+      <div><label class="btn sec" style="cursor:pointer">Escolher arquivo<input type="file" id="capa-arq" accept="application/pdf,image/png,image/jpeg" hidden></label>
+        <p class="ajuda" id="capa-info">${atual ? 'Já existe uma primeira página para esta avaliação.' : ''}</p></div></div>
+    <div class="modal-acoes">${atual ? '<button type="button" class="btn perigo-btn" id="capa-rem">Remover</button>' : ''}<button type="button" class="btn sec" data-fechar>Cancelar</button><button type="button" class="btn" id="capa-ok" disabled>Salvar</button></div>`, true);
+  let canvas = null;
+  $('#capa-arq').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    $('#capa-info').textContent = 'Preparando a página…';
+    try {
+      canvas = await capaParaJpeg(f);
+      $('#capa-prev').innerHTML = `<img src="${canvas.toDataURL('image/jpeg', 0.85)}" alt="Nova primeira página">`;
+      $('#capa-info').textContent = f.name; $('#capa-ok').disabled = false;
+    } catch (err) { canvas = null; $('#capa-ok').disabled = true; $('#capa-info').textContent = erroMsg(err); }
+  };
+  $('#capa-ok').onclick = async e => {
+    e.target.disabled = true;
+    try {
+      const blob = await new Promise(ok => canvas.toBlob(ok, 'image/jpeg', 0.9));
+      const {error} = await sb.storage.from('ac-folhas').upload(caminhoCapa(idAval), blob, {upsert: true, contentType: 'image/jpeg', cacheControl: '60'});
+      if (error) throw error;
+      fecharModal(); toast('Primeira página salva. Ela entrará em todas as provas impressas desta avaliação.');
+    } catch (err) { toast(erroMsg(err), 'erro'); e.target.disabled = false; }
+  };
+  const rem = $('#capa-rem');
+  if (rem) rem.onclick = async () => {
+    if (!confirm('Remover a primeira página desta avaliação? As próximas impressões sairão sem ela.')) return;
+    const {error} = await sb.storage.from('ac-folhas').remove([caminhoCapa(idAval)]);
+    if (error) return toast(erroMsg(error), 'erro');
+    fecharModal(); toast('Primeira página removida.');
+  };
 }
 
 /* ---------- Impressão: prova + folha, ou só folhas ---------- */
 async function imprimirProva(idAval, {soFolhas = false, copias = 1, versoes = 4, gabarito = false} = {}){
   const janela = window.open('', '_blank');
   if (!janela) return toast('O navegador bloqueou a nova janela. Permita pop-ups para este site e tente de novo.', 'erro');
-  janela.document.write('<p style="font-family:sans-serif;padding:20px">Gerando a prova…</p>');
+  const progresso = t => { try { janela.document.body.innerHTML = `<p style="font:16px system-ui,sans-serif;padding:24px;color:#1f3b5c">${t}</p>`; } catch (e) {} };
+  janela.document.write('<title>Gerando PDF…</title><body></body>'); progresso('Gerando o PDF da prova…');
   try {
     versoes = Math.min(4, Math.max(1, Number(versoes) || 1));
     await carregar(LIB_QRGEN);
@@ -2006,53 +2206,159 @@ async function imprimirProva(idAval, {soFolhas = false, copias = 1, versoes = 4,
     if (D.questoes.length > OMR.maxQuestoes) throw {message: `A folha de respostas comporta até ${OMR.maxQuestoes} questões.`};
     const {a, questoes} = D, ies = a.ac_disciplina.ac_instituicao;
     const pts = p => `${String(p).replace('.', ',')} pt${p === 1 ? '' : 's'}`;
-    const selo = v => versoes > 1 ? `<span class="selo">VERSÃO ${v}</span>` : '';
-    const prova = v => `<section class="prova">
-      <header><div><b>${esc(ies ? ies.nome : '')}</b><br>${esc(a.disciplina_cd_disciplina)} · ${esc(a.ac_disciplina.descricao)}</div>
-        <div style="text-align:right">${selo(v)}<b>${esc(a.descricao)}</b><br>${a.ciclo}º ciclo · Prof. Fred Lucena</div></header>
-      <div class="ident"><span>Nome: ______________________________________________</span><span>Matrícula: ________________</span><span>Data: ___/___/______</span></div>
-      <p class="instr">Leia com atenção. Marque suas respostas na <b>folha de respostas</b>${versoes > 1 ? ` da <b>versão ${v}</b>` : ''}, na última página. Cada questão tem uma única alternativa correta.</p>
+    const capaUrl = soFolhas ? null : await urlCapa(idAval);
+    const capa = capaUrl ? await fetch(capaUrl).then(r => r.blob()).then(b => new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(b); })) : null;
+    const paginaCapa = v => capa ? `<section class="capa"><img src="${capa}" alt=""><span class="vcanto">V${v}</span></section>` : '';
+    // As páginas de questões são montadas já em A4, com as margens dentro da página (2,5 cm em cima e embaixo, 2 cm nas laterais),
+    // para não depender da configuração de margens do navegador na hora de imprimir.
+    const prova = v => `${paginaCapa(v)}<div class="fonte" data-v="${v}">
       ${questoes.map((x, i) => {
         const ordem = ordemOpcoes(a.id_avaliacao, x, v);
-        return `<div class="questao"><p><b>${i + 1}.</b> ${esc(x.descricao).replace(/\n/g, '<br>')} <span class="pts">(${pts(x.peso)})</span></p>
-        <ol type="a">${ordem.map(l => { const o = x.ac_opcao.find(op => op.opcao === l); return `<li>${esc(o ? o.descricao : '')}</li>`; }).join('')}</ol></div>`; }).join('')}
-    </section>`;
+        return `<div class="questao"><div class="enun">${enunciadoHtml(x.descricao, `<b>${i + 1})</b>`, `<span class="pts">(${pts(x.peso)})</span>`)}</div>
+        <ol class="alts">${ordem.map((l, k) => { const o = x.ac_opcao.find(op => op.opcao === l); return `<li><span class="let">${'abcde'[k]})</span>${esc(o ? o.descricao : '')}</li>`; }).join('')}</ol></div>`; }).join('')}
+    </div>`;
     const folha = v => `<section class="folha">${svgFolha(D, v, versoes)}</section>`;
     let corpo = '';
     for (let v = 1; v <= versoes; v++)
       corpo += soFolhas ? Array.from({length: Math.max(1, copias)}, () => folha(v)).join('') : prova(v) + folha(v);
-    if (gabarito) corpo += `<section class="prova gabarito"><h2>Gabarito — USO DO PROFESSOR</h2>
+    if (gabarito) corpo += `<div class="fonte" data-v=""><div class="questao gabarito"><h2>Gabarito — USO DO PROFESSOR</h2>
       <p>${esc(a.descricao)} · ${a.ciclo}º ciclo · ${esc(a.disciplina_cd_disciplina)} · ${esc(a.ac_disciplina.descricao)}</p>
-      <table><thead><tr><th>Questão</th>${Array.from({length: versoes}, (_, k) => `<th>${versoes > 1 ? 'Versão ' + (k + 1) : 'Resposta'}</th>`).join('')}<th>Peso</th></tr></thead>
-      <tbody>${questoes.map((x, i) => `<tr><td>${i + 1}</td>${Array.from({length: versoes}, (_, k) => `<td><b>${respostaVersao(a.id_avaliacao, x, k + 1)}</b></td>`).join('')}<td>${String(x.peso).replace('.', ',')}</td></tr>`).join('')}</tbody></table></section>`;
+      <table><thead><tr><th>Questão</th>${Array.from({length: versoes}, (_, k) => `<th>V${k + 1}</th>`).join('')}<th>Peso</th></tr></thead>
+      <tbody>${questoes.map((x, i) => `<tr><td>${i + 1}</td>${Array.from({length: versoes}, (_, k) => `<td><b>${respostaVersao(a.id_avaliacao, x, k + 1)}</b></td>`).join('')}<td>${String(x.peso).replace('.', ',')}</td></tr>`).join('')}</tbody></table></div></div>`;
     const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>${esc(a.descricao)} · ${esc(a.ac_disciplina.descricao)}</title>
       <style>
-        @page { size: A4; margin: 16mm 15mm; }
-        @page folha { size: A4; margin: 0; }
-        body { margin: 0; font: 11.5pt/1.45 Georgia, "Times New Roman", serif; color: #000; }
-        .prova { break-before: page; }
-        .prova header { display: flex; justify-content: space-between; border-bottom: 1.5px solid #000; padding-bottom: 6px; font-size: 10.5pt; }
-        .selo { display: inline-block; border: 1.5px solid #000; padding: 1px 8px; margin: 0 0 3px; font: 700 10pt Arial, sans-serif; letter-spacing: .5px; }
-        .selo + b { display: block; }
-        .ident { display: flex; gap: 18px; flex-wrap: wrap; margin: 12px 0 6px; font-size: 10.5pt; }
-        .instr { font-size: 10pt; border: 1px solid #999; padding: 6px 9px; margin: 10px 0 14px; }
-        .questao { break-inside: avoid; margin: 0 0 12px; }
-        .questao p { margin: 0 0 4px; }
-        .questao ol { margin: 0; padding-left: 26px; }
-        .questao li { margin: 2px 0; }
+        @page { size: A4; margin: 0; }
+        html, body { margin: 0; padding: 0; }
+        body { font: 11.5pt/1.45 Georgia, "Times New Roman", serif; color: #000; }
+        .pag, .capa, .folha { break-before: page; position: relative; width: 210mm; height: 297mm; overflow: hidden; box-sizing: border-box; background: #fff; }
+        body > :first-child { break-before: auto; }
+        .pag { padding: 25mm 20mm; }
+        .pag .conteudo { height: 247mm; overflow: hidden; }
+        .capa img { display: block; width: 210mm; height: 297mm; object-fit: contain; }
+        .vcanto { position: absolute; right: 20mm; top: 20mm; line-height: 1; font: 9pt Arial, sans-serif; color: #555; }
+        .capa .vcanto { right: 12mm; top: 6mm; }
+        .rodape { position: absolute; left: 0; right: 0; bottom: 6mm; text-align: center; line-height: 1; font: 9pt Arial, sans-serif; color: #555; }   /* 6 mm: o mais perto da borda que as impressoras costumam imprimir */
+        .fonte { width: 170mm; }
+        .questao { margin: 0 0 12px; }
+        .questao .enun { margin: 0 0 4px; }
+        ${CSS_ENUNCIADO}
+        .questao ol.alts { list-style: none; margin: 0; padding-left: 8mm; }
+        .questao ol.alts li { margin: 2px 0; padding-left: 6mm; text-indent: -6mm; }
+        .questao ol.alts .let { display: inline-block; width: 6mm; text-indent: 0; }
         .pts { font-size: 9pt; color: #444; white-space: nowrap; }
-        .folha { page: folha; break-before: page; width: 210mm; height: 297mm; overflow: hidden; }
-        body > section:first-child { break-before: auto; }
         .folha svg { display: block; }
         .gabarito h2 { font: 700 15pt Arial, sans-serif; margin: 0 0 4px; }
         .gabarito table { border-collapse: collapse; margin-top: 10px; font: 11pt Arial, sans-serif; }
         .gabarito th, .gabarito td { border: 1px solid #555; padding: 3px 14px; text-align: center; }
-        @media screen { body { background: #888; } .prova, .folha { background: #fff; margin: 12px auto; } .prova { width: 180mm; padding: 16mm 15mm; } }
+        @media screen { body { background: #888; padding: 12px 0; } .pag, .capa, .folha { margin: 0 auto 12px; box-shadow: 0 2px 8px #0004; } }
+        @media print { body { background: none; } }
       </style></head><body>${corpo}
-      <script>window.addEventListener('load', () => setTimeout(() => window.print(), 300));<\/script></body></html>`;
-    janela.document.open(); janela.document.write(html); janela.document.close();
+      <script>
+        function paginar(){
+          document.querySelectorAll('.fonte').forEach(fonte => {
+            const v = fonte.dataset.v, blocos = [...fonte.children], paginas = [];
+            const capa = fonte.previousElementSibling && fonte.previousElementSibling.classList.contains('capa') ? fonte.previousElementSibling : null;
+            let pag = null, area = null;
+            const nova = () => {
+              pag = document.createElement('section'); pag.className = 'pag';
+              area = document.createElement('div'); area.className = 'conteudo'; pag.appendChild(area);
+              if (v) { const s = document.createElement('span'); s.className = 'vcanto'; s.textContent = 'V' + v; pag.appendChild(s); }
+              fonte.parentNode.insertBefore(pag, fonte);
+              paginas.push(pag);
+            };
+            nova();
+            blocos.forEach(b => {
+              area.appendChild(b);
+              if (area.scrollHeight > area.clientHeight + 1 && area.children.length > 1) { nova(); area.appendChild(b); }
+            });
+            fonte.remove();
+            // rodapé "Página X de N" em cada prova (primeira página fornecida + páginas de questões; a folha de respostas fica de fora)
+            if (v) {
+              const todas = capa ? [capa, ...paginas] : paginas;
+              todas.forEach((p, k) => { const r = document.createElement('span'); r.className = 'rodape'; r.textContent = 'Página ' + (k + 1) + ' de ' + todas.length; p.appendChild(r); });
+            }
+          });
+        }
+        window.pronto = new Promise(ok => window.addEventListener('load', async () => {
+          try { await document.fonts.ready; } catch (e) {}
+          paginar(); ok();
+        }));
+      <\/script></body></html>`;
+    const nome = `${a.descricao} - ${a.ac_disciplina.descricao}${soFolhas ? ' - folhas de respostas' : ''}`.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim() + '.pdf';
+    const url = await htmlParaPdf(html, (k, n) => progresso(`Gerando o PDF… página ${k} de ${n}`));
+    janela.document.open();
+    janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>${esc(nome)}</title>
+      <style>html,body{margin:0;height:100%;font-family:system-ui,sans-serif}.barra{display:flex;gap:14px;align-items:center;padding:10px 16px;background:#1f3b5c;color:#fff;font-size:14px}
+      .barra a{background:#fff;color:#1f3b5c;padding:7px 14px;border-radius:6px;text-decoration:none;font-weight:600}iframe{border:0;width:100%;height:calc(100% - 50px)}</style></head>
+      <body><div class="barra"><a href="${url}" download="${esc(nome)}">Baixar PDF</a><span>Para imprimir: use a impressora do visualizador abaixo, em <b>Tamanho real</b> (ou 100%).</span></div>
+      <iframe src="${url}" title="${esc(nome)}"></iframe></body></html>`);
+    janela.document.close();
   } catch (e) {
     janela.close(); toast(erroMsg(e), 'erro');
+  }
+}
+
+/* Monta as páginas (A4) num quadro invisível e grava cada uma como imagem num PDF A4, com as medidas exatas.
+   O PDF não depende das margens nem da escala da janela de impressão do navegador. */
+const LIB_HTML2CANVAS = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+async function htmlParaPdf(html, aoAvancar){
+  await carregar(LIBS.jspdf);
+  const quadro = document.createElement('iframe');
+  quadro.setAttribute('aria-hidden', 'true');
+  quadro.style.cssText = 'position:fixed;left:-12000px;top:0;width:1000px;height:1400px;border:0';
+  document.body.appendChild(quadro);
+  try {
+    await new Promise(ok => { quadro.onload = ok; quadro.srcdoc = html; });
+    await quadro.contentWindow.pronto;
+    const doc = quadro.contentDocument;
+    const paginas = [...doc.body.children].filter(el => el.matches('.capa, .pag, .folha'));
+    const css = [...doc.querySelectorAll('style')].map(st => st.textContent).join('\n').replace(/@media screen\s*\{[^{}]*(\{[^{}]*\}[^{}]*)*\}/g, '');
+    const DPI = 170, W = Math.round(210 / 25.4 * DPI), H = Math.round(297 / 25.4 * DPI);
+    const ser = new XMLSerializer();
+    const carregarImg = src => new Promise((ok, falha) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => falha(new Error('imagem')); im.src = src; });
+    const svgUrl = t => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(t);
+    let rapido = true;                                // desenho direto via SVG; se o navegador não permitir, usa html2canvas
+    const pdf = new window.jspdf.jsPDF({unit: 'mm', format: 'a4', orientation: 'portrait', compress: true});
+    for (let k = 0; k < paginas.length; k++) {
+      if (aoAvancar) aoAvancar(k + 1, paginas.length);
+      const el = paginas[k];
+      const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
+      const cx = canvas.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, H);
+      if (el.classList.contains('folha')) {
+        const svg = el.querySelector('svg').cloneNode(true);
+        svg.setAttribute('width', W); svg.setAttribute('height', H);
+        cx.drawImage(await carregarImg(svgUrl(ser.serializeToString(svg))), 0, 0, W, H);
+      } else {
+        let feito = false;
+        if (rapido) {
+          try {
+            const w = el.offsetWidth, h = el.offsetHeight;
+            const corpo = ser.serializeToString(el);
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${w} ${h}"><foreignObject x="0" y="0" width="${w}" height="${h}">` +
+              `<div xmlns="http://www.w3.org/1999/xhtml" style="margin:0;padding:0;width:${w}px;height:${h}px;font:11.5pt/1.45 Georgia,'Times New Roman',serif;color:#000"><style>${css.replace(/</g, '\\3c ')}</style>${corpo}</div></foreignObject></svg>`;
+            cx.drawImage(await carregarImg(svgUrl(svg)), 0, 0, W, H);
+            canvas.toDataURL('image/jpeg', 0.1);      // dispara erro se o navegador bloquear a leitura do desenho
+            feito = true;
+          } catch (e) {
+            rapido = false; cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, H);
+          }
+        }
+        if (!feito) {
+          await carregar(LIB_HTML2CANVAS);
+          paginas.forEach(p => { if (p !== el) p.style.display = 'none'; });   // só a página atual entra na cópia
+          try {
+            const c2 = await html2canvas(el, {scale: W / el.offsetWidth, backgroundColor: '#ffffff', logging: false, useCORS: true});
+            cx.drawImage(c2, 0, 0, W, H);
+          } finally { paginas.forEach(p => p.style.display = ''); }
+        }
+      }
+      if (k) pdf.addPage('a4', 'portrait');
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.8), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+      await new Promise(r => setTimeout(r, 0));
+    }
+    return URL.createObjectURL(pdf.output('blob'));
+  } finally {
+    quadro.remove();
   }
 }
 
@@ -2492,7 +2798,7 @@ async function vMatriculas(id){
   }
 
   const [mats, alunos] = await Promise.all([
-    q(sb.from('ac_aluno_disciplina').select('id_alunodisciplina,situacao,media,aluno_matricula,ac_aluno(nome)')
+    q(sb.from('ac_aluno_disciplina').select('id_alunodisciplina,situacao,situacao_manual,media,aluno_matricula,ac_aluno(nome)')
       .eq('turma_disciplina_id_turmadisciplina', atual.id_turmadisciplina)),
     q(sb.from('ac_aluno').select('matricula,nome').eq('instituicao_id_instituicao', IES()).order('nome'))
   ]);
@@ -2511,8 +2817,8 @@ async function vMatriculas(id){
       <div class="card"><div class="card-cab"><h3>Alunos matriculados</h3></div>
         ${tabela([
           {h:'Matrícula', f:m=>`<span class="mono">${esc(m.aluno_matricula)}</span>`}, {h:'Nome', f:m=>esc(m.ac_aluno.nome)},
-          {h:'Situação', f:(m,i)=>`<select data-a="situacao" data-i="${i}">${Object.entries(SITUACOES).map(([v,t])=>
-            `<option value="${v}" ${m.situacao===v?'selected':''}>${t}</option>`).join('')}</select>`},
+          {h:'Situação', f:(m,i)=>`<select data-a="situacao" data-i="${i}"><option value="" ${m.situacao_manual?'':'selected'}>Automática: ${esc(SITUACOES[m.situacao] || m.situacao)}</option>${Object.entries(SITUACOES).map(([v,t])=>
+            `<option value="${v}" ${m.situacao_manual && m.situacao===v?'selected':''}>${v} · ${t}</option>`).join('')}</select>`},
           {h:'Média', f:m=>m.media ?? '—', cls:'num'}],
           mats, (m,i)=>`<button class="ico perigo" data-a="cancelar" data-i="${i}">Cancelar</button>`, 'Nenhum aluno matriculado nesta oferta.')}
       </div>
@@ -2537,9 +2843,10 @@ async function vMatriculas(id){
     },
     situacao: async (i, el) => {
       try {
-        await q(sb.from('ac_aluno_disciplina').update({situacao: el.value}).eq('id_alunodisciplina', mats[i].id_alunodisciplina));
-        mats[i].situacao = el.value; toast('Situação atualizada.');
-      } catch (e) { el.value = mats[i].situacao; toast(erroMsg(e), 'erro'); }
+        await q(sb.from('ac_aluno_disciplina').update(el.value ? {situacao: el.value, situacao_manual: true} : {situacao_manual: false}).eq('id_alunodisciplina', mats[i].id_alunodisciplina));
+        await q(sb.rpc('ac_recalcular_oferta', {p_oferta: atual.id_turmadisciplina}));
+        toast(el.value ? 'Situação definida.' : 'Situação volta a ser calculada automaticamente.'); navegar();
+      } catch (e) { el.value = mats[i].situacao_manual ? mats[i].situacao : ''; toast(erroMsg(e), 'erro'); }
     },
     cancelar: i => excluir(`Cancelar a matrícula de ${mats[i].ac_aluno.nome} nesta disciplina? As notas lançadas nessa matrícula também serão apagadas.`,
       () => q(sb.from('ac_aluno_disciplina').delete().eq('id_alunodisciplina', mats[i].id_alunodisciplina)), 'Matrícula cancelada.')
@@ -2687,14 +2994,14 @@ async function vAvaliacao(id){
   C().innerHTML = `
     <a class="voltar" href="#avaliacoes">← Avaliações</a>
     <div class="cab"><div><h2>${esc(a.descricao)}</h2><p><span class="mono">${esc(a.disciplina_cd_disciplina)}</span> ${esc(a.ac_disciplina.descricao)} · ${a.ciclo}º ciclo · peso ${Number(a.peso).toLocaleString('pt-BR', {maximumFractionDigits: 2})} na média · ${qs.length} questão(ões)</p></div>
-      <div class="cab-acoes">${BOTAO_EXPORTAR}<button class="btn sec" data-a="imprimir">Imprimir prova</button><button class="btn sec" data-a="folhas">Folhas de respostas</button>
+      <div class="cab-acoes"><button class="btn sec" data-a="capa">Fornecer primeira página</button><button class="btn sec" data-a="imprimir">Imprimir prova</button><button class="btn sec" data-a="folhas">Folhas de respostas</button>
         <a class="btn sec" href="#correcao" style="text-decoration:none">Corrigir</a><button class="btn" data-a="nova">+ Nova questão nesta avaliação</button></div></div>
     <div class="dois">
       <div class="card lista-questoes ${gabarito ? 'com-gabarito' : ''}"><div class="card-cab"><h3>Questões da avaliação</h3>
         ${qs.length ? `<div class="cab-acoes"><label class="chk-gab"><input type="checkbox" id="chk-gab" ${gabarito ? 'checked' : ''}> Mostrar gabarito</label><span class="total-pesos" id="total-pesos"></span><button class="btn sec peq" data-a="distribuir" title="Divide 10 pontos igualmente entre as questões">Distribuir 10 pontos</button></div>` : ''}</div>
         ${qs.length ? qs.map((x, i) => `<div class="questao-item">
-          <span class="num-q">${i+1}.</span>
-          <div><div class="enun">${esc(x.descricao)}</div>
+          <span class="num-q">${i+1})</span>
+          <div><div class="enun">${enunciadoHtml(x.descricao)}</div>
             <ol>${[...x.ac_opcao].sort((p,r)=>p.opcao.localeCompare(r.opcao)).map(o =>
               `<li class="${o.opcao===x.resposta?'certa':''}">${o.opcao}) ${esc(o.descricao)}<span class="marca-certa"> ✓</span></li>`).join('')}</ol></div>
           <div class="acoes-q"><label class="peso-q" title="Peso desta questão nesta avaliação">Peso
@@ -2744,9 +3051,10 @@ async function vAvaliacao(id){
       catch (e) { toast(erroMsg(e), 'erro'); }
     },
     editar: i => abrirQuestao(qs[i], () => { toast('Questão atualizada.'); navegar(); }),
+    capa: () => fornecerPrimeiraPagina(Number(id)),
     imprimir: () => abrirForm({titulo: 'Imprimir prova', valores: {versoes: 4, gabarito: 'N'},
       campos: [{nome:'versoes', rotulo:'Número de versões', tipo:'number', min:1, max:4, obr:true,
-                 ajuda:'Cada versão tem as mesmas questões, na mesma ordem; muda só a letra das alternativas. A versão 1 segue a ordem original.'},
+                 ajuda:'Mesmas questões, na mesma ordem; muda só a letra das alternativas. Cada página traz apenas V1, V2, V3 ou V4 no canto inferior direito. A primeira página fornecida (se houver) abre cada prova.'},
                {nome:'gabarito', rotulo:'Incluir gabarito das versões', tipo:'select', obr:true, opcoes:[{v:'N', t:'Não'}, {v:'S', t:'Sim, numa página separada no final (uso do professor)'}]}],
       salvar: async d => imprimirProva(Number(id), {versoes: d.versoes, gabarito: d.gabarito === 'S'})}),
     folhas: () => abrirForm({titulo: 'Folhas de respostas', valores: {versoes: 4, copias: 1},
