@@ -419,6 +419,30 @@ nav .rodape-nav .preferencias button{margin:0;flex:1;font-size:12.5px;padding:6p
   .dois{grid-template-columns:1fr}
   th,td{padding:9px 10px}
 }
+/* Manual (F1) */
+#manual{position:fixed;inset:0;z-index:300;background:rgba(10,20,35,.55);display:flex;align-items:center;justify-content:center;padding:24px}
+#manual[hidden]{display:none}
+.man-box{background:var(--card);color:var(--texto);width:min(1060px,100%);height:min(760px,100%);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.35);display:flex;flex-direction:column;overflow:hidden}
+.man-box header{display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid var(--linha);background:var(--cab-th)}
+.man-box header>div{flex:1}.man-box h2{margin:0;font-family:Georgia,serif;font-size:21px;color:var(--titulo)}
+.man-box header small{color:var(--suave);font-size:12.5px}
+#man-busca{width:260px;padding:8px 10px;border:1px solid var(--borda-input);border-radius:8px;background:var(--card);color:var(--texto)}
+.man-x{border:0;background:none;font-size:20px;cursor:pointer;color:var(--suave);padding:4px 8px}.man-x:hover{color:var(--titulo)}
+.man-corpo{flex:1;display:grid;grid-template-columns:240px 1fr;min-height:0}
+.man-corpo aside{border-right:1px solid var(--linha);overflow:auto;padding:10px 8px;display:flex;flex-direction:column;gap:2px}
+.man-corpo aside button{text-align:left;border:0;background:none;padding:9px 12px;border-radius:8px;cursor:pointer;color:var(--texto);font-size:14px}
+.man-corpo aside button:hover{background:var(--cab-th)}.man-corpo aside button.ativo{background:#2b4c78;color:#fff;font-weight:600}
+.man-corpo article{overflow:auto;padding:18px 28px 28px;font-size:14.5px;line-height:1.6}
+.man-corpo article h3{font-family:Georgia,serif;font-size:22px;color:var(--titulo);margin:0 0 10px}
+.man-corpo article h4{margin:18px 0 4px;font-size:15px;color:var(--titulo)}
+.man-corpo article li{margin:4px 0}
+.man-tab{border-collapse:collapse;margin:10px 0;width:100%;font-size:13.5px}.man-tab th,.man-tab td{border:1px solid var(--linha);padding:6px 10px;text-align:left;vertical-align:top}
+.man-tab th{background:var(--cab-th)}
+.man-dica{background:rgba(31,111,209,.08);border-left:3px solid #1f6fd1;padding:8px 12px;border-radius:6px}
+#manual kbd,.bt-manual kbd{font:600 11px ui-monospace,monospace;border:1px solid var(--linha);border-bottom-width:2px;border-radius:4px;padding:1px 5px;background:var(--cab-th)}
+.bt-manual{margin:6px 0;width:100%;text-align:left;cursor:pointer;background:none;border:1px solid rgba(255,255,255,.25);color:inherit;border-radius:8px;padding:7px 10px;font-size:13px}
+.bt-manual kbd{background:transparent;color:inherit;float:right}
+@media (max-width:760px){.man-corpo{grid-template-columns:1fr}.man-corpo aside{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--linha)}.man-corpo aside button{white-space:nowrap}#man-busca{width:140px}}
 </style>
 </head>
 <body>
@@ -482,6 +506,7 @@ nav .rodape-nav .preferencias button{margin:0;flex:1;font-size:12.5px;padding:6p
     <div class="rodape-nav"><span id="usuario-email"></span>
       <label class="chk-nav"><input type="checkbox" id="chk-estat"> Barra de estatísticas</label>
       <div class="preferencias"><button type="button" class="bt-tela" title="Tela inteira">⛶ Tela inteira</button><button type="button" class="bt-tema" title="Alternar modo escuro">☾ Escuro</button></div>
+      <button type="button" class="bt-manual" onclick="abrirManual()" title="Manual do sistema (F1)">? Manual <kbd>F1</kbd></button>
       <button id="sair">Sair</button></div>
   </nav>
   <main>
@@ -3416,6 +3441,142 @@ sb.auth.onAuthStateChange((evento, sessao) => {
   }
 });
 atualizarPreferencias();
+
+/* =========================================================
+   Manual do sistema (tecla F1)
+   ========================================================= */
+const MANUAL = [
+  {id: 'inicio', titulo: 'Primeiros passos', rotas: ['inicio'], html: `
+    <p>O Sistema Acadêmico organiza o dia a dia das suas turmas: estrutura dos cursos, ofertas do semestre, plano de aula, frequência, avaliações, correção de provas pelo celular e notas.</p>
+    <h4>Entrar</h4>
+    <p>Use o e-mail de professor cadastrado. Somente esse e-mail, depois de confirmado, tem acesso aos dados.</p>
+    <h4>Escolha a instituição</h4>
+    <p>No alto da barra lateral, em <b>Instituição</b>, escolha a IES com que vai trabalhar. <b>Todas as telas mostram só os dados da IES escolhida</b> — se algo “sumiu”, confira primeiro esta seleção.</p>
+    <h4>Ordem recomendada para começar</h4>
+    <ol>
+      <li><b>Gerenciar instituições</b>: cadastre a IES e as regras de nota (ciclos, pesos, médias e final).</li>
+      <li><b>Cursos</b> e <b>Disciplinas</b>.</li>
+      <li><b>Grades curriculares</b>: monte a grade do curso com as disciplinas de cada período.</li>
+      <li><b>Turmas e ofertas</b>: crie a turma do semestre e oferte as disciplinas (dia da semana e data de início).</li>
+      <li><b>Alunos</b> e <b>Matrículas</b>.</li>
+      <li><b>Plano de aula</b> → <b>Frequência</b> → <b>Avaliações</b> → <b>Notas</b>.</li>
+    </ol>
+    <h4>Barra lateral</h4>
+    <ul><li><b>Barra de estatísticas</b>: mostra ou esconde os totais no alto das telas.</li>
+      <li><b>⛶ Tela inteira</b> e <b>☾ Escuro</b>: preferências de exibição.</li>
+      <li><b>Exportar</b> (nas telas de cadastro): salva a lista em PDF, CSV ou XLSX.</li></ul>`},
+  {id: 'instituicoes', titulo: 'Instituições e regras de nota', rotas: ['instituicoes'], html: `
+    <p>Em <b>Gerenciar instituições</b> (abaixo do seletor de IES) você cadastra cada instituição em que leciona e define como as notas são calculadas.</p>
+    <table class="man-tab"><tr><th>Campo</th><th>Para que serve</th></tr>
+      <tr><td>Número de ciclos</td><td>Quantas notas de ciclo cada disciplina tem.</td></tr>
+      <tr><td>Pesos dos ciclos</td><td>Um peso por ciclo, separados por ponto e vírgula (ex.: <code>0,2; 0,3; 0,3</code>). Em branco: pesos iguais.</td></tr>
+      <tr><td>Componente do ciclo</td><td>Nota lançada à parte (ex.: Projeto integrador, ME), em quais ciclos entra e se é <b>somada</b> à nota do ciclo (total até 10) ou entra <b>com peso próprio</b> na média.</td></tr>
+      <tr><td>Média para aprovação (APM)</td><td>Média igual ou acima: aprovado por média.</td></tr>
+      <tr><td>Média mínima para a final</td><td>Abaixo dela: reprovado por média (RPM), sem final.</td></tr>
+      <tr><td>Média para aprovação na final</td><td>(média + nota da final) ÷ 2 igual ou acima: aprovado na final (ANF).</td></tr>
+      <tr><td>Limite de faltas (%)</td><td>Acima disso sobre as aulas programadas: reprovado por falta (RPF).</td></tr></table>
+    <p class="man-dica">Exemplos já configurados: FICR — 3 ciclos com pesos 0,2 / 0,3 / 0,3 e Projeto integrador com peso 0,2; UNIT — 2 ciclos com a ME somada a cada ciclo.</p>`},
+  {id: 'estrutura', titulo: 'Cursos, disciplinas e grades', rotas: ['cursos', 'disciplinas', 'grades', 'grade'], html: `
+    <h4>Cursos</h4><p>Nome do curso e número de períodos.</p>
+    <h4>Disciplinas</h4><p>O código é digitado por você no formato <code>0691-80</code> (quatro dígitos, hífen, dois ou três dígitos) e não se repete. Informe também a carga horária.</p>
+    <h4>Grades curriculares</h4>
+    <p>Crie a grade de um curso e clique nela para incluir as disciplinas, informando o <b>período</b> de cada uma naquela grade. As disciplinas aparecem em ordem de código.</p>`},
+  {id: 'turmas', titulo: 'Turmas e ofertas', rotas: ['turmas', 'turma'], html: `
+    <p>A <b>turma</b> reúne os alunos de um semestre (ex.: ADS 1º período · Noturno · 2027.1). As <b>ofertas</b> são as disciplinas daquela turma.</p>
+    <ul><li>Clique na seta <b>▸</b> à esquerda da turma para ver as ofertas na mesma tela; use <b>Editar</b> ao lado de cada disciplina.</li>
+      <li>Cada oferta tem <b>vagas</b>, <b>dia da semana</b> (segunda a sexta) e <b>data de início</b> — é a partir deles que o plano de aula gera os dias.</li></ul>`},
+  {id: 'alunos', titulo: 'Alunos e matrículas', rotas: ['alunos', 'matriculas'], html: `
+    <h4>Alunos</h4><p>Cadastre matrícula e nome. A matrícula pode ter letras (ex.: <code>FR071961</code>); na folha de respostas o aluno marca só os números.</p>
+    <h4>Matrículas</h4>
+    <p>Escolha a oferta, marque os alunos na lista <b>Matricular</b> e clique em <b>Matricular marcados</b>. O limite de vagas é respeitado.</p>
+    <p>Na lista de matriculados, a <b>Situação</b> vem <b>(calculada)</b> pelo sistema. Escolha outra para <b>fixá-la</b> (ex.: <b>TRC · Trancado</b>) ou use <b>↺ Voltar ao cálculo automático</b>. O filtro <b>Todas as situações</b> mostra só os alunos de uma situação.</p>`},
+  {id: 'plano', titulo: 'Plano de aula', rotas: ['plano'], html: `
+    <ol><li>Clique em <b>Gerar aulas</b>: informe quantos encontros, quantas aulas por dia e o horário de início e término de cada aula. Os dias são gerados a partir da data de início, no dia da semana da oferta.</li>
+      <li>Para cada aula, registre o <b>assunto previsto</b> e, depois, o <b>realizado</b>. A seta <b>→</b> copia o previsto para o realizado.</li>
+      <li><b>Bloquear</b> um dia (feriado, manutenção…) exige um motivo; dias bloqueados não contam na frequência.</li>
+      <li>Marque vários dias (ou todos) para excluí-los de uma vez. Use <b>Dia avulso</b> para incluir um dia fora da sequência.</li></ol>`},
+  {id: 'frequencia', titulo: 'Frequência', rotas: ['frequencia'], html: `
+    <p>A chamada segue o plano de aula, <b>aula a aula</b> (cada dia pode ter várias aulas).</p>
+    <ul><li><b>Por dia</b>: marque presença (azul) ou falta (vermelho) em cada aula; em caso de falta, registre o motivo.</li>
+      <li><b>Aulas geminadas</b>: com a opção marcada, ao marcar uma aula do dia as demais acompanham.</li>
+      <li><b>Por período</b>: informe um intervalo de datas para lançar vários dias de uma vez (só os dias do plano aparecem).</li>
+      <li>A coluna <b>Faltas / Aulas</b> e o <b>% de faltas</b> usam o total de <b>aulas programadas</b> e ficam fixos ao lado do nome.</li>
+      <li>É possível excluir a frequência de um dia para lançá-la de novo.</li></ul>`},
+  {id: 'questoes', titulo: 'Banco de questões', rotas: ['questoes'], html: `
+    <p>Cada questão tem enunciado e <b>exatamente 5 alternativas (A a E)</b>, com uma única correta.</p>
+    <p class="man-dica">Colunas para relacionar (ex.: “(1) CHAVE PRIMÁRIA ( ) Conjunto de…”): separe as colunas com a tecla <b>Tab</b>, como no Word. Na tela e na prova impressa elas ficam alinhadas, com os parênteses em coluna própria.</p>`},
+  {id: 'avaliacoes', titulo: 'Avaliações e impressão da prova', rotas: ['avaliacoes', 'avaliacao'], html: `
+    <p>Uma avaliação pertence a uma <b>disciplina</b>, a um <b>ciclo</b> e tem um <b>peso</b>. Abra-a para vincular questões do banco e definir o peso de cada questão (<b>Distribuir 10 pontos</b> divide igualmente).</p>
+    <ul><li><b>Mostrar gabarito</b>: liga/desliga o destaque das respostas corretas na tela.</li>
+      <li><b>Fornecer primeira página</b>: envie um PDF ou imagem A4 (cabeçalho, identificação, instruções). Ela abre cada prova impressa.</li>
+      <li><b>Imprimir prova</b>: escolha de <b>1 a 4 versões</b> (mesmas questões, alternativas em ordem diferente) e, se quiser, o gabarito das versões numa página final de uso do professor.</li>
+      <li><b>Folhas de respostas</b>: gera só as folhas, quantas por versão você pedir.</li></ul>
+    <p>A prova sai em <b>PDF A4</b> já com as margens (2,5 cm em cima e embaixo, 2 cm nas laterais), <b>V1–V4</b> discreto no canto superior direito e <b>Página X de N</b> no rodapé. Imprima o PDF em <b>Tamanho real</b> (100%).</p>`},
+  {id: 'correcao', titulo: 'Correção pelo celular', rotas: ['correcao'], html: `
+    <p>A folha de respostas tem QR Code (avaliação, ciclo e versão), grade de matrícula, grade de respostas e quatro marcas pretas nos cantos.</p>
+    <ol><li>Abra <b>Correção</b> no celular.</li>
+      <li><b>🎥 Câmera ao vivo</b>: aponte para a folha e aguarde — a leitura é automática. Ou use <b>📷 Fotografar folha</b> / <b>Escolher imagem</b>.</li>
+      <li>Confira a foto destacada (verde = acerto, vermelho = erro, círculo tracejado = resposta certa). Ajuste qualquer leitura na tabela.</li>
+      <li><b>Salvar nota</b>: a nota vai para a <b>nota do ciclo</b> da avaliação e a foto fica guardada como comprovante (📷 na tela de Notas).</li></ol>
+    <p class="man-dica">Enquadre a folha inteira, de frente, com boa luz e as quatro marcas visíveis. Imprima a folha em tamanho real.</p>`},
+  {id: 'notas', titulo: 'Notas, média, final e situação', rotas: ['notas'], html: `
+    <p>Escolha a oferta. Para cada aluno aparecem os ciclos da IES, o componente (Projeto integrador / ME), a <b>Média</b>, a <b>Final</b>, a <b>Média c/ final</b>, o <b>% de faltas</b> e a <b>Situação</b>.</p>
+    <ul><li><b>Nota do ciclo</b>: em <span style="color:#1f6fd1;font-weight:600">azul</span> quando vem das avaliações (lançadas ou corrigidas pelo celular); em <b>negrito</b> quando digitada. Uma nova nota de avaliação substitui a do ciclo.</li>
+      <li>Embaixo de cada nota aparece quanto ela vale na média (<b>nota × peso</b>) e, embaixo da média, a soma.</li>
+      <li>A <b>média é sempre calculada</b> pelo sistema (não é editável).</li>
+      <li>A <b>Final</b> só fica disponível com <b>final pendente</b> (média entre o mínimo da final e a média de aprovação).</li>
+      <li><b>Enter</b> desce para o próximo aluno na mesma coluna. Clique em <b>Salvar notas</b> ao terminar.</li></ul>
+    <table class="man-tab"><tr><th>Situação</th><th>Significado</th></tr>
+      <tr><td><b>CUR</b></td><td>Cursando (faltam notas, ou final pendente)</td></tr>
+      <tr><td><b>APM</b></td><td>Aprovado por média</td></tr><tr><td><b>RPM</b></td><td>Reprovado por média</td></tr>
+      <tr><td><b>ANF</b></td><td>Aprovado na final</td></tr><tr><td><b>RNF</b></td><td>Reprovado na final</td></tr>
+      <tr><td><b>RPF</b></td><td>Reprovado por falta (vale antes das notas)</td></tr><tr><td><b>TRC</b></td><td>Trancado (escolhida à mão)</td></tr></table>
+    <p>Na lista de situação, <b>(calculada)</b> indica a do sistema e <b>(fixada)</b> a escolhida por você. Os filtros e exportações usam apenas o código.</p>`},
+  {id: 'atalhos', titulo: 'Atalhos e dúvidas frequentes', rotas: [], html: `
+    <table class="man-tab"><tr><th>Tecla</th><th>Ação</th></tr>
+      <tr><td><kbd>F1</kbd></td><td>Abre/fecha este manual, já na seção da tela atual</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Fecha o manual ou a janela aberta</td></tr>
+      <tr><td><kbd>Enter</kbd></td><td>Nas notas e na frequência, desce para o próximo aluno</td></tr></table>
+    <h4>Os dados sumiram</h4><p>Confira a <b>Instituição</b> selecionada na barra lateral e recarregue a página (Ctrl+Shift+R).</p>
+    <h4>A prova não sai nas medidas certas</h4><p>Imprima o PDF gerado pelo sistema em <b>Tamanho real</b> (100%), não em “Ajustar à página”.</p>
+    <h4>A correção não reconhece a folha</h4><p>Mostre as quatro marcas pretas dos cantos, evite sombra e reflexo sobre o QR Code e fotografe de frente.</p>
+    <h4>A situação não muda</h4><p>Ela pode estar <b>(fixada)</b>. Escolha <b>↺ Voltar ao cálculo automático</b>.</p>`}
+];
+
+function abrirManual(secao){
+  const atual = (location.hash.slice(1).split(/[/?]/)[0]) || 'inicio';
+  const sel = MANUAL.find(s => s.id === secao) || MANUAL.find(s => s.rotas.includes(atual)) || MANUAL[0];
+  let el = $('#manual');
+  if (!el) { el = document.createElement('div'); el.id = 'manual'; document.body.appendChild(el); }
+  el.innerHTML = `<div class="man-box" role="dialog" aria-modal="true" aria-labelledby="man-titulo">
+    <header><div><h2 id="man-titulo">Manual do Sistema Acadêmico</h2><small>Pressione F1 a qualquer momento · Esc para fechar</small></div>
+      <input type="search" id="man-busca" placeholder="Buscar no manual…" aria-label="Buscar no manual"><button type="button" class="man-x" aria-label="Fechar manual">✕</button></header>
+    <div class="man-corpo"><aside>${MANUAL.map(s => `<button type="button" data-sec="${s.id}" class="${s === sel ? 'ativo' : ''}">${s.titulo}</button>`).join('')}</aside>
+      <article id="man-texto"></article></div></div>`;
+  el.hidden = false;
+  const mostrar = s => {
+    el.querySelectorAll('aside button').forEach(b => b.classList.toggle('ativo', b.dataset.sec === s.id));
+    $('#man-texto').innerHTML = `<h3>${s.titulo}</h3>${s.html}`; $('#man-texto').scrollTop = 0;
+  };
+  mostrar(sel);
+  el.querySelectorAll('aside button').forEach(b => b.onclick = () => { $('#man-busca').value = ''; el.querySelectorAll('aside button').forEach(x => x.hidden = false); mostrar(MANUAL.find(s => s.id === b.dataset.sec)); });
+  el.querySelector('.man-x').onclick = fecharManual;
+  el.onmousedown = e => { if (e.target === el) fecharManual(); };
+  const semAcento = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  $('#man-busca').addEventListener('input', e => {
+    const t = semAcento(e.target.value.trim());
+    const achou = MANUAL.filter(s => !t || semAcento(s.titulo + ' ' + s.html.replace(/<[^>]+>/g, ' ')).includes(t));
+    el.querySelectorAll('aside button').forEach(b => b.hidden = !achou.some(s => s.id === b.dataset.sec));
+    if (achou.length) mostrar(achou[0]); else $('#man-texto').innerHTML = '<p class="man-dica">Nada encontrado. Tente outra palavra.</p>';
+  });
+  el.querySelector('.man-x').focus();
+}
+function fecharManual(){ const el = $('#manual'); if (el) { el.hidden = true; el.innerHTML = ''; } }
+document.addEventListener('keydown', e => {
+  if (e.key === 'F1') { e.preventDefault(); const el = $('#manual'); if (el && !el.hidden) fecharManual(); else abrirManual(); }
+  else if (e.key === 'Escape' && $('#manual') && !$('#manual').hidden) { e.stopImmediatePropagation(); fecharManual(); }
+}, true);
+window.addEventListener('help', e => e.preventDefault());   // impede a ajuda do navegador (alguns navegadores)
 </script>
 </body>
 </html>
