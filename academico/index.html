@@ -2452,6 +2452,11 @@ function canvasDe(img, maxLado){
   c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
   return c;
 }
+function canalTinta(c){
+  const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, g = new Uint8Array(c.width * c.height);
+  for (let i = 0, j = 0; j < g.length; i += 4, j++) { const r = d[i], gg = d[i + 1], b = d[i + 2]; g[j] = r < gg ? (r < b ? r : b) : (gg < b ? gg : b); }
+  return g;
+}
 function cinza(c){
   const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, g = new Uint8Array(c.width * c.height);
   for (let i = 0, j = 0; j < g.length; i += 4, j++) g[j] = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
@@ -2541,7 +2546,7 @@ async function lerFolha(file){
   if (!marcas) throw {message: 'Não encontrei as quatro marcas pretas dos cantos. Enquadre a folha inteira, de frente e sem cortar as bordas.'};
   const f = grande.width / peq.width;
   const H = homografia([0, 1, 2, 3].map(fidCentro), marcas.map(m => [m.cx * f, m.cy * f]));
-  const g = cinza(grande), W = grande.width, Hh = grande.height;
+  const g = canalTinta(grande), W = grande.width, Hh = grande.height;   // canal mais escuro: tinta azul, vermelha ou preta fica escura; o papel branco continua claro
   const px = (x, y) => { const [u, v] = H(x, y), xi = Math.round(u), yi = Math.round(v); return (xi < 0 || yi < 0 || xi >= W || yi >= Hh) ? 255 : g[yi * W + xi]; };
   // 3) nível da tinta (marcas pretas dos cantos) e do papel (vãos entre as bolinhas)
   const tinta = [0, 1, 2, 3].map(k => px(...fidCentro(k))).reduce((s, v) => s + v, 0) / 4;
@@ -3564,7 +3569,7 @@ const MANUAL = [
       <li>Confira a foto destacada (verde = acerto, vermelho = erro, círculo tracejado = resposta certa). Ajuste qualquer leitura na tabela.</li>
       <li><b>Salvar nota</b>: a nota vai para a <b>nota do ciclo</b> da avaliação e a foto fica guardada como comprovante (📷 na tela de Notas).</li></ol>
     <h4>Sensibilidade da leitura</h4>
-    <p>De 1 (só marcas bem preenchidas) a 5 (lápis, caneta clara, marca parcial). O padrão é <b>4 · Alta</b>. Se marcas fracas não forem reconhecidas, aumente; se aparecerem marcas que o aluno não fez (sombra forte, rasuras), diminua. Ao mudar, a folha aberta é relida na hora, sem nova foto.</p>
+    <p>Funciona com caneta preta, azul ou vermelha e com lápis. De 1 (só marcas bem preenchidas) a 5 (lápis, caneta clara, marca parcial). O padrão é <b>4 · Alta</b>. Se marcas fracas não forem reconhecidas, aumente; se aparecerem marcas que o aluno não fez (sombra forte, rasuras), diminua. Ao mudar, a folha aberta é relida na hora, sem nova foto.</p>
     <p class="man-dica">Enquadre a folha inteira, de frente, com boa luz e as quatro marcas visíveis. Imprima a folha em tamanho real.</p>`},
   {id: 'notas', titulo: 'Notas, média, final e situação', rotas: ['notas'], html: `
     <p>Escolha a oferta. Para cada aluno aparecem os ciclos da IES, o componente (Projeto integrador / ME), a <b>Média</b>, a <b>Final</b>, a <b>Média c/ final</b>, o <b>% de faltas</b> e a <b>Situação</b>.</p>
