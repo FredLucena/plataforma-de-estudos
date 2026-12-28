@@ -1973,11 +1973,13 @@ async function vNotas(id){
         const {data, error} = await sb.storage.from('ac-folhas').createSignedUrl(reg.foto, 600);
         if (error) throw error;
         imgs.push(`<p class="ajuda">${esc(reg.ac_avaliacao.descricao)} · nota ${Number(reg.nota).toLocaleString('pt-BR', {minimumFractionDigits: 1})}${reg.acertos != null ? ` · ${reg.acertos} acerto(s)` : ''}
-          · <a href="${data.signedUrl}" target="_blank" rel="noopener">tamanho original</a></p>
+          · <a href="${data.signedUrl}" target="_blank" rel="noopener">tamanho original</a>
+          · <a href="#" class="baixar-folha" data-url="${data.signedUrl}" data-nome="${esc(`Folha ${reg.ac_avaliacao.descricao} ${m.ac_aluno.nome} ${m.aluno_matricula}`)}">⬇ baixar</a></p>
           <img src="${data.signedUrl}" alt="Folha de respostas de ${esc(m.ac_aluno.nome)}" style="width:100%;border-radius:8px;border:1px solid var(--linha);margin-bottom:10px">`);
       }
-      abrirModal(`<h3>${esc(m.ac_aluno.nome)} · ${b.dataset.c}º ciclo</h3>${imgs.join('')}
+      const md = abrirModal(`<h3>${esc(m.ac_aluno.nome)} · ${b.dataset.c}º ciclo</h3>${imgs.join('')}
         <div class="modal-acoes"><button type="button" class="btn" data-fechar>Fechar</button></div>`, true);
+      md.querySelectorAll('.baixar-folha').forEach(l => l.onclick = ev => { ev.preventDefault(); baixarImagem(l.dataset.url, l.dataset.nome); });
     } catch (err) { toast('Não foi possível abrir a foto: ' + erroMsg(err), 'erro'); }
   });
   const marcar = () => { mexeu = true; $('#aviso-salvar').textContent = 'Notas não salvas'; };
@@ -2106,7 +2108,15 @@ const respostaVersao = (idAval, x, versao) => LETRAS[ordemOpcoes(idAval, x, vers
 const codigoQR = (aval, ciclo, nq, nd, versao) => `ACAD1|${aval}|${ciclo}|${nq}|${nd}|${versao || 1}`;
 
 /* Dados de uma avaliação para impressão e correção (questões na mesma ordem da tela) */
+const cacheAvaliacao = {};
 async function dadosAvaliacao(idAval){
+  const c = cacheAvaliacao[idAval];
+  if (c && Date.now() - c.t < 10 * 60 * 1000 && location.hash.startsWith('#correcao')) return c.d;
+  const d = await dadosAvaliacaoBanco(idAval);
+  cacheAvaliacao[idAval] = {t: Date.now(), d};
+  return d;
+}
+async function dadosAvaliacaoBanco(idAval){
   const a = await q(sb.from('ac_avaliacao').select('id_avaliacao,descricao,ciclo,peso,disciplina_cd_disciplina,ac_disciplina(descricao,instituicao_id_instituicao,ac_instituicao(sigla,nome))').eq('id_avaliacao', idAval).maybeSingle());
   if (!a) throw {message: 'Avaliação não encontrada.'};
   const vinc = await q(sb.from('ac_avaliacao_questao').select('peso,ac_questao(id_questao,descricao,resposta,ac_opcao(opcao,descricao))').eq('avaliacao_id_avaliacao', idAval));
@@ -2225,7 +2235,7 @@ async function capaParaJpeg(file){
     const cx = fonte.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, fonte.width, fonte.height);
     await pag.render({canvasContext: cx, viewport: vp}).promise;
   } else if (file.type.startsWith('image/')) {
-    fonte = await abrirImagem(file);
+    fonte = await abrirImagem(file, 1754);
   } else throw {message: 'Envie um PDF ou uma imagem (PNG ou JPG).'};
   const W = 1240, H = 1754, c = document.createElement('canvas'); c.width = W; c.height = H;
   const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, H);
@@ -2440,10 +2450,20 @@ async function htmlParaPdf(html, aoAvancar){
 }
 
 /* ---------- Leitura da foto ---------- */
-async function abrirImagem(file){
+/* Abre a foto já reduzida (lado maior ~1800 px), sem decodificar a imagem inteira da câmera em tamanho original
+   (uma foto de 50 MP ocuparia ~200 MB de memória e pode fazer o celular fechar o navegador). */
+async function abrirImagem(file, lado = 1800){
+  if (window.createImageBitmap) {
+    try {
+      return await createImageBitmap(file, {resizeWidth: lado, imageOrientation: 'from-image', resizeQuality: 'medium'});   // uma única decodificação, já reduzida
+    } catch (e) { /* navegador sem redimensionamento: usa o caminho comum */ }
+  }
   const url = URL.createObjectURL(file), img = new Image();
-  await new Promise((ok, falha) => { img.onload = ok; img.onerror = () => falha({message: 'Não foi possível abrir a imagem.'}); img.src = url; });
-  return img;
+  try {
+    await new Promise((ok, falha) => { img.onload = ok; img.onerror = () => falha({message: 'Não foi possível abrir a imagem. Use uma foto JPG ou PNG.'}); img.src = url; });
+    try { await img.decode(); } catch (e) {}
+    const c = canvasDe(img, lado); img.src = ''; return c;     // guarda só a versão reduzida
+  } finally { URL.revokeObjectURL(url); }
 }
 function canvasDe(img, maxLado){
   const e = Math.min(1, maxLado / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
@@ -2529,23 +2549,32 @@ async function lerFolha(file){
   await carregar(LIB_JSQR);
   const img = file instanceof Blob ? await abrirImagem(file) : file;
   const grande = canvasDe(img, 1800);
-  // 1) QR Code
-  let qrLido = null;
-  for (const lado of [1800, 1200, 800]) {
-    const c = lado === 1800 ? grande : canvasDe(img, lado);
-    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height);
-    const r = jsQR(d.data, c.width, c.height, {inversionAttempts: 'attemptBoth'});
-    if (r && /^ACAD1\|/.test(r.data)) { qrLido = r.data; break; }
-  }
-  if (!qrLido) throw {message: 'Não encontrei o QR Code da folha. Fotografe a folha inteira, bem iluminada e sem sombra sobre o código.'};
-  const [, idAval, ciclo, nq, nd, versaoLida] = qrLido.split('|').map((v, i) => i ? Number(v) : v);
-  const versao = versaoLida >= 1 && versaoLida <= 4 ? versaoLida : 1;
-  // 2) marcas dos cantos (em imagem menor) e homografia
+  const liberar = () => { if (img !== file && img.close) img.close(); };
+  // 1) marcas dos cantos (em imagem menor) e homografia
   const peq = canvasDe(img, 1000), gp = cinza(peq);
   const marcas = acharMarcas(gp, peq.width, peq.height);
-  if (!marcas) throw {message: 'Não encontrei as quatro marcas pretas dos cantos. Enquadre a folha inteira, de frente e sem cortar as bordas.'};
   const f = grande.width / peq.width;
-  const H = homografia([0, 1, 2, 3].map(fidCentro), marcas.map(m => [m.cx * f, m.cy * f]));
+  const H = marcas ? homografia([0, 1, 2, 3].map(fidCentro), marcas.map(m => [m.cx * f, m.cy * f])) : null;
+  // 2) QR Code: primeiro só no recorte onde ele é impresso (rápido); se falhar, na foto inteira
+  const tentaQR = (c, inv) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height); const r = jsQR(d.data, c.width, c.height, {inversionAttempts: inv}); return r && /^ACAD1\|/.test(r.data) ? r.data : null; };
+  let qrLido = null;
+  if (H) {
+    const m = 5, cantos = [[OMR.qr.x - m, OMR.qr.y - m], [OMR.qr.x + OMR.qr.lado + m, OMR.qr.y - m], [OMR.qr.x - m, OMR.qr.y + OMR.qr.lado + m], [OMR.qr.x + OMR.qr.lado + m, OMR.qr.y + OMR.qr.lado + m]].map(([x, y]) => H(x, y));
+    const x0 = Math.max(0, Math.min(...cantos.map(c => c[0]))), y0 = Math.max(0, Math.min(...cantos.map(c => c[1])));
+    const x1 = Math.min(grande.width, Math.max(...cantos.map(c => c[0]))), y1 = Math.min(grande.height, Math.max(...cantos.map(c => c[1])));
+    if (x1 - x0 > 40 && y1 - y0 > 40) {
+      const e = Math.min(1.6, 420 / Math.max(x1 - x0, y1 - y0)), rc = document.createElement('canvas');
+      rc.width = Math.round((x1 - x0) * e); rc.height = Math.round((y1 - y0) * e);
+      const cx = rc.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(grande, x0, y0, x1 - x0, y1 - y0, 0, 0, rc.width, rc.height);
+      qrLido = tentaQR(rc, 'dontInvert') || tentaQR(rc, 'attemptBoth');
+    }
+  }
+  if (!qrLido) for (const lado of [800, 1200, 1800]) { qrLido = tentaQR(lado === 1800 ? grande : canvasDe(img, lado), 'attemptBoth'); if (qrLido) break; }
+  liberar();
+  if (!qrLido) throw {message: 'Não encontrei o QR Code da folha. Fotografe a folha inteira, bem iluminada e sem sombra sobre o código.'};
+  if (!H) throw {message: 'Não encontrei as quatro marcas pretas dos cantos. Enquadre a folha inteira, de frente e sem cortar as bordas.'};
+  const [, idAval, ciclo, nq, nd, versaoLida] = qrLido.split('|').map((v, i) => i ? Number(v) : v);
+  const versao = versaoLida >= 1 && versaoLida <= 4 ? versaoLida : 1;
   const g = canalTinta(grande), W = grande.width, Hh = grande.height;   // canal mais escuro: tinta azul, vermelha ou preta fica escura; o papel branco continua claro
   const px = (x, y) => { const [u, v] = H(x, y), xi = Math.round(u), yi = Math.round(v); return (xi < 0 || yi < 0 || xi >= W || yi >= Hh) ? 255 : g[yi * W + xi]; };
   // 3) nível da tinta (marcas pretas dos cantos) e do papel (vãos entre as bolinhas)
@@ -2730,6 +2759,22 @@ async function iniciarCamera(alvo){
 }
 window.addEventListener('hashchange', pararCamera);
 
+/* Baixa uma imagem (canvas, blob ou URL) com um nome legível */
+async function baixarImagem(fonte, nome){
+  try {
+    let blob = fonte;
+    if (fonte instanceof HTMLCanvasElement) blob = await new Promise(ok => fonte.toBlob(ok, 'image/jpeg', 0.9));
+    else if (typeof fonte === 'string') blob = await (await fetch(fonte)).blob();
+    const arquivo = nome.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim() + '.jpg';
+    if (navigator.canShare && navigator.share) {      // celular: abre "Salvar imagem" / compartilhar
+      const f = new File([blob], arquivo, {type: 'image/jpeg'});
+      if (navigator.canShare({files: [f]})) { try { await navigator.share({files: [f], title: arquivo}); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    }
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = arquivo; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  } catch (e) { toast('Não foi possível baixar a foto: ' + erroMsg(e), 'erro'); }
+}
 let leituraAtual = null;
 async function mostrarCorrecao(L, alvo, opt = {}){
   leituraAtual = {L, alvo, opt};
@@ -2752,8 +2797,9 @@ async function mostrarCorrecao(L, alvo, opt = {}){
   };
   // sobreposição na foto
   const desenhar = () => {
-    const c = document.createElement('canvas'); c.width = L.canvas.width; c.height = L.canvas.height;
-    const ctx = c.getContext('2d'); ctx.drawImage(L.canvas, 0, 0);
+    const k = Math.min(1, 1200 / Math.max(L.canvas.width, L.canvas.height));   // imagem de conferência menor = mais rápida no celular
+    const c = document.createElement('canvas'); c.width = Math.round(L.canvas.width * k); c.height = Math.round(L.canvas.height * k);
+    const ctx = c.getContext('2d'); ctx.scale(k, k); ctx.drawImage(L.canvas, 0, 0);
     const esc1 = Math.hypot(...[0, 1].map(k => L.H(10, 0)[k] - L.H(0, 0)[k])) / 10;   // px por mm
     const anel = (x, y, r, cor, larg, tracej) => { const [u, v] = L.H(x, y); ctx.beginPath(); ctx.arc(u, v, r * esc1, 0, Math.PI * 2); ctx.strokeStyle = cor; ctx.lineWidth = larg; ctx.setLineDash(tracej ? [6, 4] : []); ctx.stroke(); };
     ctx.strokeStyle = '#00bcd4'; ctx.lineWidth = 3; ctx.setLineDash([]); ctx.beginPath();
@@ -2787,7 +2833,7 @@ async function mostrarCorrecao(L, alvo, opt = {}){
               <td><select class="sel-marc" data-i="${i}"><option value="">em branco</option>${'ABCDE'.split('').map(l => `<option ${marc[i] === l ? 'selected' : ''}>${l}</option>`).join('')}${marc[i] === 'X' ? '<option value="X" selected>dupla</option>' : ''}</select></td>
               <td><b>${esc(certa[i])}</b></td><td class="num">${String(x.peso).replace('.', ',')}</td></tr>`).join('')}
           </tbody></table></div>
-          <div class="modal-acoes"><button class="btn sec" id="btn-desc">Descartar</button><button class="btn" id="btn-salvar-corr">Salvar nota</button></div>
+          <div class="modal-acoes"><button class="btn sec" id="btn-baixar-foto" title="Guardar a foto no celular ou no computador">⬇ Baixar foto</button><button class="btn sec" id="btn-desc">Descartar</button><button class="btn" id="btn-salvar-corr">Salvar nota</button></div>
         </div>
       </div></div>`;
   $('#img-corr').src = desenhar();
@@ -2799,6 +2845,10 @@ async function mostrarCorrecao(L, alvo, opt = {}){
   };
   atualizar();
   alvo.querySelectorAll('.sel-marc').forEach(s => s.addEventListener('change', () => { marc[Number(s.dataset.i)] = s.value || null; atualizar(); $('#img-corr').src = desenhar(); }));
+  $('#btn-baixar-foto').onclick = () => {
+    const ad = Number($('#sel-aluno-corr').value), m = mats.find(x => x.id_alunodisciplina === ad);
+    baixarImagem(L.canvas, `Folha ${a.descricao} V${L.versao} ${m ? m.ac_aluno.nome + ' ' + m.aluno_matricula : 'matrícula ' + (L.matr.filter(v => v !== null && v !== 'X').join('') || 'não lida')}`);
+  };
   $('#btn-desc').onclick = () => { alvo.innerHTML = ''; if (opt.aoDescartar) opt.aoDescartar(); };
   $('#btn-salvar-corr').onclick = async e => {
     const adid = Number($('#sel-aluno-corr').value);
@@ -3568,6 +3618,7 @@ const MANUAL = [
       <li><b>🎥 Câmera ao vivo</b>: aponte para a folha e aguarde — a leitura é automática. Ou use <b>📷 Fotografar folha</b> / <b>Escolher imagem</b>.</li>
       <li>Confira a foto destacada (verde = acerto, vermelho = erro, círculo tracejado = resposta certa). Ajuste qualquer leitura na tabela.</li>
       <li><b>Salvar nota</b>: a nota vai para a <b>nota do ciclo</b> da avaliação e a foto fica guardada como comprovante (📷 na tela de Notas).</li></ol>
+    <p>A foto tirada pelo sistema <b>não vai para a galeria</b> do celular. Para guardá-la no aparelho, use <b>⬇ Baixar foto</b> no resultado da leitura, ou <b>⬇ baixar</b> ao abrir o 📷 na tela de Notas.</p>
     <h4>Sensibilidade da leitura</h4>
     <p>Funciona com caneta preta, azul ou vermelha e com lápis. De 1 (só marcas bem preenchidas) a 5 (lápis, caneta clara, marca parcial). O padrão é <b>4 · Alta</b>. Se marcas fracas não forem reconhecidas, aumente; se aparecerem marcas que o aluno não fez (sombra forte, rasuras), diminua. Ao mudar, a folha aberta é relida na hora, sem nova foto.</p>
     <p class="man-dica">Enquadre a folha inteira, de frente, com boa luz e as quatro marcas visíveis. Imprima a folha em tamanho real.</p>`},
@@ -3592,6 +3643,7 @@ const MANUAL = [
     <h4>Os dados sumiram</h4><p>Confira a <b>Instituição</b> selecionada na barra lateral e recarregue a página (Ctrl+Shift+R).</p>
     <h4>A prova não sai nas medidas certas</h4><p>Imprima o PDF gerado pelo sistema em <b>Tamanho real</b> (100%), não em “Ajustar à página”.</p>
     <h4>A correção não reconhece a folha</h4><p>Mostre as quatro marcas pretas dos cantos, evite sombra e reflexo sobre o QR Code e fotografe de frente.</p>
+    <h4>“Devido à insuficiência de memória, não foi possível concluir a operação anterior”</h4><p>Mensagem do celular (Android): ao abrir o app da câmera, o aparelho fechou o navegador para liberar memória. Use <b>🎥 Câmera ao vivo</b>, que fotografa dentro da própria página, feche outros apps e abas, ou fotografe pelo app da câmera e use <b>Escolher imagem</b>.</p>
     <h4>A situação não muda</h4><p>Ela pode estar <b>(fixada)</b>. Escolha <b>↺ Voltar ao cálculo automático</b>.</p>`}
 ];
 
