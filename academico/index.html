@@ -141,6 +141,8 @@ td.vazio{text-align:center;color:var(--suave);padding:28px}
 td.nw{white-space:nowrap}
 .correcao-acoes{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .grande-btn{padding:14px 22px;font-size:16px;cursor:pointer}
+.lin-int{font-size:12.5px;color:#9a6a00;background:rgba(224,168,0,.12);border-left:3px solid #e0a800;border-radius:4px;padding:3px 10px;margin:2px 0}
+.preenche-seq #int-apos{width:auto;display:inline-block;padding:4px 6px;font-size:13px}
 .sens-box{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--titulo);min-width:260px}
 .sens-box select{padding:8px;font-size:14px;font-weight:400}.sens-box small{font-weight:400;color:var(--suave);max-width:360px}
 .capa-grade{display:grid;grid-template-columns:220px 1fr;gap:16px;align-items:start;margin:10px 0}
@@ -399,6 +401,12 @@ html[data-tema="escuro"] nav a.ativo{background:#22344d;color:#fff}
 nav a.ies-gerenciar{display:inline-block;padding:4px 0 0;margin:0;font-size:12px;color:#a9c4e6;box-shadow:none;background:none;text-shadow:none}
 nav a.ies-gerenciar:hover{text-decoration:underline;background:none;box-shadow:none;color:#fff;text-shadow:none}
 .sem-estat .grade-cards{display:none}
+.grade-cards.uma-linha{grid-template-columns:repeat(10,minmax(0,1fr));gap:8px}
+.grade-cards.uma-linha .stat{padding:10px 8px;text-align:center}
+.grade-cards.uma-linha .stat b{font-size:24px}
+.grade-cards.uma-linha .stat span{font-size:11.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:1100px){.grade-cards.uma-linha{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media (max-width:560px){.grade-cards.uma-linha{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .inicio{display:flex;flex-direction:column;min-height:calc(100vh - 120px)}
 .marca-inicio{flex:1;display:grid;place-items:center;padding:24px 0}
 .marca-inicio img{display:block;width:min(640px,90%);height:auto;filter:drop-shadow(0 6px 18px rgba(20,30,50,.10))}
@@ -868,30 +876,36 @@ function vInstituicoes(){
    ========================================================= */
 async function vInicio(){
   if (exigeIES()) return;
-  const tabelas = [
-    ['ac_curso','Cursos','#cursos'], ['ac_disciplina','Disciplinas','#disciplinas'], ['ac_grade','Grades','#grades'],
-    ['ac_turma','Turmas','#turmas'], ['ac_aluno','Alunos','#alunos'], ['ac_aluno_disciplina','Matrículas','#matriculas']
-  ];
   const ies = IES();
-  const contar = t => {
-    if (t === 'ac_grade') return sb.from(t).select('id_grade,ac_curso!inner(instituicao_id_instituicao)', {count:'exact', head:true}).eq('ac_curso.instituicao_id_instituicao', ies);
-    if (t === 'ac_aluno_disciplina') return sb.from(t).select('id_alunodisciplina,ac_turma_disciplina!inner(ac_turma!inner(instituicao_id_instituicao))', {count:'exact', head:true}).eq('ac_turma_disciplina.ac_turma.instituicao_id_instituicao', ies);
-    return sb.from(t).select('*', {count:'exact', head:true}).eq('instituicao_id_instituicao', ies);
-  };
-  const contagens = await Promise.all(tabelas.map(([t]) => contar(t)));
+  const cab = {count: 'exact', head: true};
+  const pelaTurma = (t, campos, caminho) => sb.from(t).select(campos, cab).eq(caminho, ies);
+  const tabelas = [
+    ['Cursos', '#cursos', () => sb.from('ac_curso').select('*', cab).eq('instituicao_id_instituicao', ies)],
+    ['Disciplinas', '#disciplinas', () => sb.from('ac_disciplina').select('*', cab).eq('instituicao_id_instituicao', ies)],
+    ['Grades', '#grades', () => sb.from('ac_grade').select('id_grade,ac_curso!inner(instituicao_id_instituicao)', cab).eq('ac_curso.instituicao_id_instituicao', ies)],
+    ['Professores', '#professores', () => sb.from('ac_docente').select('*', cab).eq('instituicao_id_instituicao', ies)],
+    ['Turmas', '#turmas', () => sb.from('ac_turma').select('*', cab).eq('instituicao_id_instituicao', ies)],
+    ['Ofertas', '#turmas', () => pelaTurma('ac_turma_disciplina', 'id_turmadisciplina,ac_turma!inner(instituicao_id_instituicao)', 'ac_turma.instituicao_id_instituicao')],
+    ['Alunos', '#alunos', () => sb.from('ac_aluno').select('*', cab).eq('instituicao_id_instituicao', ies)],
+    ['Matrículas', '#matriculas', () => pelaTurma('ac_aluno_disciplina', 'id_alunodisciplina,ac_turma_disciplina!inner(ac_turma!inner(instituicao_id_instituicao))', 'ac_turma_disciplina.ac_turma.instituicao_id_instituicao')],
+    ['Avaliações', '#avaliacoes', () => sb.from('ac_avaliacao').select('id_avaliacao,ac_disciplina!inner(instituicao_id_instituicao)', cab).eq('ac_disciplina.instituicao_id_instituicao', ies)],
+    ['Questões', '#questoes', () => sb.from('ac_questao').select('*', cab)]
+  ];
+  const contagens = await Promise.all(tabelas.map(([, , f]) => f()));
   const erro = contagens.find(r => r.error);
   if (erro) throw erro.error;
-  const total = contagens.reduce((s,r) => s + (r.count||0), 0);
+  const total = contagens.reduce((s, r) => s + (r.count || 0), 0);
   C().innerHTML = `<div class="inicio">
-    <div class="cab"><div><h2>Início</h2><p>Visão geral dos cadastros · ${esc(iesAtual.nome)}</p></div></div>
-    <div class="grade-cards">${tabelas.map(([t,n,h],i)=>`<a class="stat" href="${h}"><b>${contagens[i].count||0}</b><span>${n}</span></a>`).join('')}</div>
+    <div class="cab"><div><h2>Início</h2><p>Visão geral · ${esc(iesAtual.nome)}</p></div></div>
+    <div class="grade-cards uma-linha">${tabelas.map(([n, h], i) => `<a class="stat" href="${h}"><b>${contagens[i].count || 0}</b><span>${n}</span></a>`).join('')}</div>
     ${total === 0 ? `<div class="card"><div class="card-cab"><h3>Por onde começar</h3></div><div class="card-corpo">
       <ol class="passos">
-        <li>Cadastre o <a href="#cursos">curso</a> e as <a href="#disciplinas">disciplinas</a>.</li>
+        <li>Em <a href="#instituicoes">Gerenciar instituições</a>, confira as regras de nota da IES (ciclos, pesos, médias e final).</li>
+        <li>Cadastre o <a href="#cursos">curso</a>, as <a href="#disciplinas">disciplinas</a> e os <a href="#professores">professores</a>.</li>
         <li>Monte a <a href="#grades">grade curricular</a> do curso com as disciplinas.</li>
-        <li>Crie as <a href="#turmas">turmas</a> do semestre e, em cada uma, as ofertas de disciplina com o número de vagas.</li>
-        <li>Cadastre ou importe os <a href="#alunos">alunos</a> (dá para colar a lista do Excel).</li>
-        <li>Em <a href="#matriculas">Matrículas</a>, escolha a oferta e matricule os alunos.</li>
+        <li>Crie as <a href="#turmas">turmas</a> do semestre e, em cada uma, as ofertas (professor, dia da semana, data de início e vagas).</li>
+        <li>Cadastre ou importe os <a href="#alunos">alunos</a> (dá para colar a lista do Excel) e faça as <a href="#matriculas">matrículas</a>.</li>
+        <li>Pressione <b>F1</b> a qualquer momento para abrir o manual.</li>
       </ol></div></div>` : ''}
     <div class="marca-inicio"><img src="${LOGO_SRC}" alt="Controle Acadêmico · Gestão Inteligente da Vida Acadêmica"></div>
   </div>`;
@@ -1176,42 +1190,69 @@ const minutos = t => { const [h, m] = t.split(':').map(Number); return h * 60 + 
 const hora = n => `${String(Math.floor(n / 60) % 24).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
 const faixa = c => c.horario_inicio ? `${hm(c.horario_inicio)}–${hm(c.horario_fim)}` : '';
 const INICIO_TURNO = {M:'07:30', T:'13:30', N:'19:00', I:'08:00'};
+const INICIO_PADRAO = '08:00';   // início da 1ª aula sugerido ao gerar aulas (quando ainda não há dias gerados)
 
 /* Modal com aulas por dia + horário de início e término de cada aula */
 function abrirHorarios({titulo, qtd, horarios, turno, camposExtra = [], valores = {}, salvar}){
   let lista = (horarios || []).map(h => ({inicio: hm(h.inicio), fim: hm(h.fim)}));
   const sequencia = (n, ini, dur) => Array.from({length: n}, (_, k) => ({inicio: hora(minutos(ini) + k * dur), fim: hora(minutos(ini) + (k + 1) * dur)}));
-  if (lista.length !== qtd || lista.some(h => !h.inicio || !h.fim)) lista = sequencia(qtd, INICIO_TURNO[turno] || '19:00', 50);
+  // última configuração usada no "Preencher em sequência" (duração, intervalo e depois de qual aula)
+  let seq = {dur: 50, int: 0, apos: 0};
+  try { seq = Object.assign(seq, JSON.parse(localStorage.getItem('ac_seq') || '{}')); } catch (e) {}
+  if (lista.length !== qtd || lista.some(h => !h.inicio || !h.fim)) {        // sem dias gerados: começa às 08:00, com a última duração e o intervalo único
+    const apos = seq.apos >= 1 && seq.apos < qtd ? seq.apos : (qtd >= 3 ? 2 : 1);
+    let t = minutos(INICIO_PADRAO);
+    lista = Array.from({length: qtd}, (_, k) => { const h = {inicio: hora(t), fim: hora(t + seq.dur)}; t += seq.dur + (k + 1 === apos ? seq.int : 0); return h; });
+  }
   const m = abrirModal(`<h3>${esc(titulo)}</h3><form id="f-horarios">
       ${camposExtra.filter(c => c.antes).map(c => campoHTML(c, valores[c.nome])).join('')}
       <div class="campo"><label>Aulas por dia</label><input type="number" name="qtd" min="1" max="12" value="${qtd}" required></div>
       <div class="campo"><label>Horário de cada aula</label>
         <div class="grade-horarios" id="grade-horarios"></div>
         <div class="preenche-seq">Preencher em sequência a partir da 1ª aula, com
-          <input type="number" id="dur" min="10" max="240" value="50"> min cada e intervalo de
-          <input type="number" id="int" min="0" max="120" value="0"> min <button type="button" class="btn sec peq" id="btn-seq">Preencher</button></div></div>
+          <input type="number" id="dur" min="10" max="240" value="${seq.dur}"> min cada e intervalo de
+          <input type="number" id="int" min="0" max="120" value="${seq.int}"> min <select id="int-apos" aria-label="Depois de qual aula acontece o intervalo"></select>
+          <button type="button" class="btn sec peq" id="btn-seq">Preencher</button></div></div>
       ${camposExtra.filter(c => !c.antes).map(c => campoHTML(c, valores[c.nome])).join('')}
       <div class="modal-acoes"><button type="button" class="btn sec" data-fechar>Cancelar</button><button class="btn">Salvar</button></div></form>`, true);
   const grade = m.querySelector('#grade-horarios'), f = m.querySelector('form');
   const ler = () => grade.querySelectorAll('.lin-hor').forEach((l, k) => { lista[k] = {inicio: l.querySelector('[data-h=inicio]').value, fim: l.querySelector('[data-h=fim]').value}; });
+  const opcoesApos = () => {
+    // o intervalo acontece uma única vez, depois do fim da aula escolhida
+    const sel = m.querySelector('#int-apos'), n = lista.length;
+    const atual = Number(sel.value || seq.apos) || 0, padrao = n >= 3 ? 2 : 1;
+    sel.innerHTML = n < 2 ? '<option value="">(uma aula por dia: sem intervalo)</option>'
+      : Array.from({length: n - 1}, (_, k) => `<option value="${k + 1}">depois da ${k + 1}ª aula</option>`).join('');
+    sel.disabled = n < 2;
+    if (n >= 2) sel.value = String(atual >= 1 && atual < n ? atual : padrao);
+  };
   const desenhar = () => {
-    grade.innerHTML = lista.map((h, k) => `<div class="lin-hor"><span>${k + 1}ª aula</span>
-      <input type="time" data-h="inicio" value="${h.inicio}" required aria-label="Início da ${k + 1}ª aula"><span>às</span>
-      <input type="time" data-h="fim" value="${h.fim}" required aria-label="Término da ${k + 1}ª aula"></div>`).join('');
+    grade.innerHTML = lista.map((h, k) => {
+      const ant = lista[k - 1], vao = k && ant && ant.fim && h.inicio ? minutos(h.inicio) - minutos(ant.fim) : 0;
+      return (vao > 0 ? `<div class="lin-int">☕ intervalo de ${vao} min (${ant.fim} às ${h.inicio})</div>` : '') +
+        `<div class="lin-hor"><span>${k + 1}ª aula</span>
+        <input type="time" data-h="inicio" value="${h.inicio}" required aria-label="Início da ${k + 1}ª aula"><span>às</span>
+        <input type="time" data-h="fim" value="${h.fim}" required aria-label="Término da ${k + 1}ª aula"></div>`; }).join('');
+    grade.querySelectorAll('input[type=time]').forEach(i => i.addEventListener('change', () => { ler(); desenhar(); }));
+    opcoesApos();
   };
   desenhar();
   f.qtd.addEventListener('change', () => {
     ler(); const n = Math.max(1, Math.min(12, Number(f.qtd.value) || 1));
-    while (lista.length < n) { const ult = lista[lista.length - 1]; const ini = ult && ult.fim ? ult.fim : (INICIO_TURNO[turno] || '19:00');
+    while (lista.length < n) { const ult = lista[lista.length - 1]; const ini = ult && ult.fim ? ult.fim : INICIO_PADRAO;
       const dur = ult && ult.inicio && ult.fim ? minutos(ult.fim) - minutos(ult.inicio) : 50; lista.push({inicio: ini, fim: hora(minutos(ini) + dur)}); }
     lista.length = n; desenhar();
   });
-  m.querySelector('#btn-seq').addEventListener('click', () => {
+  const preencher = () => {
     ler(); const ini = lista[0] && lista[0].inicio; if (!ini) return toast('Informe o início da 1ª aula.', 'erro');
-    const dur = Number(m.querySelector('#dur').value) || 50, inter = Number(m.querySelector('#int').value) || 0;
-    lista = lista.map((_, k) => ({inicio: hora(minutos(ini) + k * (dur + inter)), fim: hora(minutos(ini) + k * (dur + inter) + dur)}));
+    const dur = Number(m.querySelector('#dur').value) || 50, inter = Number(m.querySelector('#int').value) || 0, apos = Number(m.querySelector('#int-apos').value) || 0;
+    let t = minutos(ini);
+    lista = lista.map((_, k) => { const h = {inicio: hora(t), fim: hora(t + dur)}; t += dur + (apos === k + 1 ? inter : 0); return h; });   // só um intervalo
+    try { localStorage.setItem('ac_seq', JSON.stringify({dur, int: inter, apos})); } catch (e) {}
     desenhar();
-  });
+  };
+  m.querySelector('#btn-seq').addEventListener('click', preencher);
+  ['#dur', '#int', '#int-apos'].forEach(sel => m.querySelector(sel).addEventListener('change', preencher));
   f.onsubmit = async e => {
     e.preventDefault(); ler();
     for (let k = 0; k < lista.length; k++) {
@@ -1220,6 +1261,8 @@ function abrirHorarios({titulo, qtd, horarios, turno, camposExtra = [], valores 
       if (minutos(h.fim) <= minutos(h.inicio)) return toast(`Na ${k + 1}ª aula, o término deve ser depois do início.`, 'erro');
       if (k && minutos(h.inicio) < minutos(lista[k - 1].fim)) return toast(`A ${k + 1}ª aula começa antes do fim da ${k}ª.`, 'erro');
     }
+    const vaos = lista.slice(1).filter((h, k) => minutos(h.inicio) > minutos(lista[k].fim)).length;
+    if (vaos > 1 && !confirm(`Os horários têm ${vaos} intervalos no dia. O normal é um só intervalo.\n\nUse "Preencher" com "depois da Nª aula" para corrigir, ou clique em OK para salvar assim mesmo.`)) return;
     const d = {qtd: lista.length, horarios: lista.map((h, k) => ({numero: k + 1, inicio: h.inicio, fim: h.fim}))};
     camposExtra.forEach(c => { const v = f.elements[c.nome].value.trim(); d[c.nome] = c.tipo === 'number' ? Number(v) : v; });
     const b = f.querySelector('button:not([type])'); b.disabled = true;
@@ -1301,7 +1344,7 @@ async function vPlano(id){
         <div class="vagas" style="flex:1;min-width:200px"><div class="trilho"><div class="ench" style="width:${pct}%;background:var(--verde)"></div></div><span>${pct}%</span></div>
       </div>
       ${dias.length ? `<div class="barra barra-sel"><span id="sel-info"></span>
-        <span style="display:flex;gap:8px"><button type="button" class="btn peq sec" id="bloquear-sel" disabled>Bloquear selecionados</button>
+        <span style="display:flex;gap:8px"><button type="button" class="btn peq sec" id="horarios-sel" disabled>Horários dos selecionados</button><button type="button" class="btn peq sec" id="bloquear-sel" disabled>Bloquear selecionados</button>
         <button type="button" class="btn peq perigo-btn" id="excluir-sel" disabled>Excluir selecionados</button></span></div>` : ''}
       <table><thead><tr><th class="col-sel">${dias.length ? '<input type="checkbox" id="sel-todas" title="Selecionar todos os dias" aria-label="Selecionar todos os dias">' : ''}</th>
         <th class="num">Dia</th><th>Data</th><th class="num">Aulas</th><th class="num">Aula</th><th class="assunto">Assunto previsto</th><th class="col-copiar"></th><th class="assunto">Assunto realizado</th><th></th></tr></thead>
@@ -1335,13 +1378,28 @@ async function vPlano(id){
       const bloqueaveis = marc.filter(c => !dias[Number(c.value)].bloqueado).length;
       $('#bloquear-sel').disabled = !bloqueaveis;
       $('#bloquear-sel').textContent = bloqueaveis ? `Bloquear ${bloqueaveis} dia(s)` : 'Bloquear selecionados';
+      $('#horarios-sel').disabled = !bloqueaveis;
+      $('#horarios-sel').textContent = bloqueaveis ? `Horários de ${bloqueaveis} dia(s)` : 'Horários dos selecionados';
       const sel = new Set(marc.map(c => c.value));
       C().querySelectorAll('tr.aula-linha').forEach(tr => tr.classList.toggle('marcada', sel.has(tr.dataset.diaI)));
       const bloq = dias.length - caixas.length;
       info.textContent = marc.length ? `${marc.length} de ${caixas.length} dia(s) selecionado(s).`
-        : 'Marque os dias que deseja bloquear ou excluir' + (bloq ? ` (${bloq} com frequência não podem ser alterados).` : '.');
+        : 'Marque os dias que deseja bloquear, excluir ou ajustar os horários' + (bloq ? ` (${bloq} com frequência não podem ser alterados).` : '.');
     };
     caixas.forEach(c => c.addEventListener('change', atualizarSel));
+    $('#horarios-sel').addEventListener('click', () => {
+      const sel = caixas.filter(c => c.checked).map(c => dias[Number(c.value)]).filter(d => !d.bloqueado);
+      if (!sel.length) return;
+      const qtds = [...new Set(sel.map(d => d.qtd_aula))];
+      if (qtds.length > 1) return toast('Selecione só dias com a mesma quantidade de aulas.', 'erro');
+      const modelo = [...sel[0].ac_aula_conteudo].sort((a, b) => a.numero - b.numero).map(c => ({inicio: c.horario_inicio, fim: c.horario_fim}));
+      abrirHorarios({titulo: `Horários de ${sel.length} dia(s)`, qtd: qtds[0], horarios: modelo, turno: o.ac_turma.turno,
+        salvar: async d => {
+          if (d.qtd !== qtds[0]) throw {message: `Mantenha ${qtds[0]} aula(s) por dia. Para mudar a quantidade, altere o campo do dia no plano.`};
+          await q(sb.rpc('ac_definir_horarios', {p_aulas: sel.map(x => x.id_aula), p_horarios: d.horarios}));
+          toast(`Horários atualizados em ${sel.length} dia(s).`); navegar();
+        }});
+    });
     $('#bloquear-sel').addEventListener('click', () => {
       const sel = caixas.filter(c => c.checked).map(c => dias[Number(c.value)]).filter(d => !d.bloqueado);
       if (sel.length) bloquearDias(sel);
@@ -1443,11 +1501,11 @@ async function vPlano(id){
       if (!pronto) return toast('Defina o dia da semana e a data de início da oferta primeiro.', 'erro');
       const falta = Math.max(0, ch - totalAulas);
       abrirHorarios({titulo: 'Gerar aulas', qtd: qtdPadrao, horarios: horariosModelo, turno: o.ac_turma.turno,
-        valores: {encontros: Math.max(1, Math.ceil((falta || qtdPadrao) / qtdPadrao))},
+        valores: {encontros: 20},
         camposExtra: [
           {nome:'encontros', rotulo:'Quantos dias gerar', tipo:'number', min:1, max:60, obr:true,
             ajuda:`Um dia por semana, toda ${DIAS[o.dia_semana].toLowerCase()}, a partir de ${dataBR(proxima)}.` +
-              (falta ? ` Faltam ${falta} aula(s) para completar as ${ch} h da disciplina.` : ` As ${ch} h da disciplina já estão cobertas.`)}],
+              (falta ? ` Faltam ${falta} aula(s) para completar as ${ch} h da disciplina (cerca de ${Math.ceil(falta / qtdPadrao)} dia(s) com ${qtdPadrao} aula(s)).` : ` As ${ch} h da disciplina já estão cobertas.`)}],
         salvar: async d => {
           const [r] = await q(sb.rpc('ac_gerar_aulas', {p_oferta: Number(id), p_encontros: d.encontros, p_qtd: d.qtd, p_horarios: d.horarios}));
           toast(r.geradas ? `${r.geradas} dia(s) gerado(s), de ${dataBR(r.primeira)} a ${dataBR(r.ultima)}, com ${d.qtd} aula(s) cada. Ajuste ou exclua os feriados.` : 'Nenhum dia novo: as datas já existiam.');
@@ -3588,7 +3646,7 @@ const MANUAL = [
       <li><b>Plano de aula</b> → <b>Frequência</b> → <b>Banco de questões</b> e <b>Avaliações</b> → <b>Correção</b> → <b>Notas</b>.</li>
     </ol>
     <h4>Barra lateral</h4>
-    <ul><li><b>Barra de estatísticas</b>: mostra ou esconde os totais no alto das telas.</li>
+    <ul><li><b>Barra de estatísticas</b>: mostra ou esconde, no Início, os totais da IES (cursos, disciplinas, grades, professores, turmas, ofertas, alunos, matrículas, avaliações e questões) . Clique num quadro para ir à tela correspondente.</li>
       <li><b>⛶ Tela inteira</b> e <b>☾ Escuro</b>: preferências de exibição.</li>
       <li><b>? Manual F1</b>: abre este manual (no celular, que não tem F1).</li>
       <li><b>Exportar</b> (nas telas de cadastro, frequência e notas): salva a lista em PDF, CSV ou XLSX.</li></ul>`},
@@ -3625,7 +3683,9 @@ const MANUAL = [
     <p>Escolha a oferta, marque os alunos na lista <b>Matricular</b> e clique em <b>Matricular marcados</b>. O limite de vagas é respeitado.</p>
     <p>Na lista de matriculados, a <b>Situação</b> vem <b>(calculada)</b> pelo sistema. Escolha outra para <b>fixá-la</b> (ex.: <b>TRC · Trancado</b>) ou use <b>↺ Voltar ao cálculo automático</b>. O filtro <b>Todas as situações</b> mostra só os alunos de uma situação.</p>`},
   {id: 'plano', titulo: 'Plano de aula', rotas: ['plano'], html: `
-    <ol><li>Clique em <b>Gerar aulas</b>: informe quantos encontros, quantas aulas por dia e o horário de início e término de cada aula. Os dias são gerados a partir da data de início, no dia da semana da oferta.</li>
+    <ol><li>Clique em <b>Gerar aulas</b>: informe quantos encontros, quantas aulas por dia e o horário de início e término de cada aula. Os dias são gerados a partir da data de início, no dia da semana da oferta.
+        Para corrigir os horários de dias já gerados, marque os dias (ou todos) e use <b>Horários dos selecionados</b>.
+        Para preencher os horários de uma vez, use <b>Preencher em sequência</b>: duração de cada aula, minutos de intervalo e <b>depois de qual aula</b> ele acontece (ex.: depois da 2ª). O intervalo é aplicado <b>uma única vez</b>, logo após o fim da aula escolhida, e aparece destacado na grade.</li>
       <li>Para cada aula, registre o <b>assunto previsto</b> e, depois, o <b>realizado</b>. A seta <b>→</b> copia o previsto para o realizado.</li>
       <li><b>Bloquear</b> um dia (feriado, manutenção…) exige um motivo; dias bloqueados não contam na frequência.</li>
       <li>Marque vários dias (ou todos) para excluí-los de uma vez. Use <b>Dia avulso</b> para incluir um dia fora da sequência.</li></ol>`},
