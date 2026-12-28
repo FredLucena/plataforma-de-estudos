@@ -141,6 +141,8 @@ td.vazio{text-align:center;color:var(--suave);padding:28px}
 td.nw{white-space:nowrap}
 .correcao-acoes{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .grande-btn{padding:14px 22px;font-size:16px;cursor:pointer}
+.sens-box{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--titulo);min-width:260px}
+.sens-box select{padding:8px;font-size:14px;font-weight:400}.sens-box small{font-weight:400;color:var(--suave);max-width:360px}
 .capa-grade{display:grid;grid-template-columns:220px 1fr;gap:16px;align-items:start;margin:10px 0}
 .capa-prev{aspect-ratio:210/297;border:1px solid var(--linha);border-radius:6px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#888;font-size:13px;text-align:center;padding:4px}
 .capa-prev img{width:100%;height:100%;object-fit:contain}
@@ -2541,31 +2543,61 @@ async function lerFolha(file){
   const H = homografia([0, 1, 2, 3].map(fidCentro), marcas.map(m => [m.cx * f, m.cy * f]));
   const g = cinza(grande), W = grande.width, Hh = grande.height;
   const px = (x, y) => { const [u, v] = H(x, y), xi = Math.round(u), yi = Math.round(v); return (xi < 0 || yi < 0 || xi >= W || yi >= Hh) ? 255 : g[yi * W + xi]; };
-  // 3) níveis de papel e de tinta
+  // 3) nível da tinta (marcas pretas dos cantos) e do papel (vãos entre as bolinhas)
+  const tinta = [0, 1, 2, 3].map(k => px(...fidCentro(k))).reduce((s, v) => s + v, 0) / 4;
   const amostras = [];
   for (let i = 0; i < Math.min(nq, OMR.maxQuestoes); i++) for (let k = 0; k < 4; k++) { const [x, y] = posResposta(i, k); amostras.push(px(x + OMR.resp.dx / 2, y)); }
-  for (let c = 0; c < nd - 1; c++) for (let d = 0; d <= 9; d++) { const [x, y] = posDigito(c, d); amostras.push(px(x + OMR.matr.dx / 2, y)); }
   amostras.sort((p, r) => p - r);
   const papel = amostras[Math.floor(amostras.length * 0.6)] || 220;
-  const tinta = [0, 1, 2, 3].map(k => px(...fidCentro(k))).reduce((s, v) => s + v, 0) / 4;
-  const limiar = tinta + (papel - tinta) * 0.55;
-  const preench = (cx, cy) => {
-    let esc = 0, tot = 0; const rs = 1.55;
-    for (let dy = -rs; dy <= rs; dy += rs / 4) for (let dx = -rs; dx <= rs; dx += rs / 4) {
-      if (dx * dx + dy * dy > rs * rs) continue; tot++; if (px(cx + dx, cy + dy) < limiar) esc++;
+  const L = {idAval, ciclo, nq, nd, versao, canvas: grande, H, marcas: marcas.map(m => [m.cx * f, m.cy * f]), papel, tinta, px};
+  return medirMarcas(L, sensibilidadeLeitura());
+}
+
+/* Sensibilidade da leitura das marcas (1 = só marcas bem preenchidas … 5 = marcas leves, lápis, caneta clara) */
+const SENSIBILIDADES = {
+  1: {nome: '1 · Baixa (só marcas bem preenchidas)', escuro: 0.50, minimo: 0.45},
+  2: {nome: '2', escuro: 0.58, minimo: 0.36},
+  3: {nome: '3 · Normal', escuro: 0.65, minimo: 0.28},
+  4: {nome: '4 · Alta', escuro: 0.72, minimo: 0.21},
+  5: {nome: '5 · Muito alta (lápis, caneta clara, marca parcial)', escuro: 0.80, minimo: 0.15}
+};
+function sensibilidadeLeitura(){ try { const v = Number(localStorage.getItem('ac_sens')); return SENSIBILIDADES[v] ? v : 4; } catch (e) { return 4; } }
+
+/* Mede as bolinhas da matrícula e das respostas.
+   Cada bolinha é comparada (1) com o papel ao redor dela, o que compensa sombra e luz desigual,
+   e (2) com as outras bolinhas da mesma linha, o que desconta as letras impressas dentro delas. */
+function medirMarcas(L, sens){
+  const {px, tinta, nq, nd} = L, cfg = SENSIBILIDADES[sens] || SENSIBILIDADES[4];
+  const mediana = a => { const b = a.slice().sort((p, r) => p - r), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+  const quantil = (a, q) => { const b = a.slice().sort((p, r) => p - r); return b[Math.min(b.length - 1, Math.floor(b.length * q))]; };
+  const preench = (cx, cy, lim) => {
+    let esc = 0, tot = 0; const rs = 1.6;
+    for (let dy = -rs; dy <= rs; dy += rs / 5) for (let dx = -rs; dx <= rs; dx += rs / 5) {
+      if (dx * dx + dy * dy > rs * rs) continue; tot++; if (px(cx + dx, cy + dy) < lim) esc++;
     }
     return esc / tot;
   };
-  const escolhe = vals => {
-    const marcadas = vals.map((v, k) => [v, k]).filter(([v]) => v > 0.42);
-    if (!marcadas.length) return {v: null};
-    if (marcadas.length > 1) { marcadas.sort((p, r) => r[0] - p[0]); if (marcadas[0][0] - marcadas[1][0] > 0.35) return {v: marcadas[0][1]}; return {v: 'X'}; }
-    return {v: marcadas[0][1]};
+  const decide = vals => {
+    const base = mediana(vals), ex = vals.map((v, k) => [Math.max(0, v - base), k]).sort((p, r) => r[0] - p[0]);
+    if (ex[0][0] < cfg.minimo) return null;                                   // nenhuma marca
+    if (ex[1][0] >= cfg.minimo && ex[0][0] - ex[1][0] < 0.3) return 'X';        // duas marcas parecidas
+    return ex[0][1];
   };
   const matr = [], resp = [];
-  for (let c = 0; c < nd; c++) matr.push(escolhe(Array.from({length: 10}, (_, d) => preench(...posDigito(c, d)))).v);
-  for (let i = 0; i < nq; i++) { const e = escolhe(Array.from({length: 5}, (_, k) => preench(...posResposta(i, k)))).v; resp.push(e === null ? null : e === 'X' ? 'X' : 'ABCDE'[e]); }
-  return {idAval, ciclo, nq, nd, versao, matr, resp, canvas: grande, H, marcas: marcas.map(m => [m.cx * f, m.cy * f]), papel, tinta};
+  for (let c = 0; c < nd; c++) {
+    const pos = Array.from({length: 10}, (_, d) => posDigito(c, d));
+    const vaos = pos.slice(0, 9).map(([x, y]) => px(x, y + OMR.matr.dy / 2));
+    const papelLocal = Math.max(quantil(vaos, 0.7), tinta + 30), lim = tinta + (papelLocal - tinta) * cfg.escuro;
+    matr.push(decide(pos.map(([x, y]) => preench(x, y, lim))));
+  }
+  for (let i = 0; i < nq; i++) {
+    const pos = Array.from({length: 5}, (_, k) => posResposta(i, k));
+    const vaos = pos.slice(0, 4).map(([x, y]) => px(x + OMR.resp.dx / 2, y)).concat([px(pos[0][0] - OMR.resp.dx / 2, pos[0][1]), px(pos[4][0] + OMR.resp.dx / 2, pos[4][1])]);
+    const papelLocal = Math.max(quantil(vaos, 0.7), tinta + 30), lim = tinta + (papelLocal - tinta) * cfg.escuro;
+    const e = decide(pos.map(([x, y]) => preench(x, y, lim)));
+    resp.push(e === null ? null : e === 'X' ? 'X' : 'ABCDE'[e]);
+  }
+  return Object.assign(L, {matr, resp, sens});
 }
 
 /* ---------- Tela de correção ---------- */
@@ -2578,6 +2610,9 @@ async function vCorrecao(){
       <button class="btn grande-btn" id="btn-camera">🎥 Câmera ao vivo</button>
       <label class="btn sec grande-btn">📷 Fotografar folha<input type="file" accept="image/*" capture="environment" id="foto-cam" hidden></label>
       <label class="btn sec grande-btn">Escolher imagem<input type="file" accept="image/*" id="foto-arq" hidden></label>
+      <label class="sens-box">Sensibilidade da leitura
+        <select id="sel-sens">${Object.entries(SENSIBILIDADES).map(([v, c]) => `<option value="${v}" ${Number(v) === sensibilidadeLeitura() ? 'selected' : ''}>${c.nome}</option>`).join('')}</select>
+        <small>Aumente se marcas fracas não forem reconhecidas; diminua se aparecerem marcas que o aluno não fez.</small></label>
       <ul class="dicas"><li><b>Câmera ao vivo:</b> aponte para a folha e espere. A leitura acontece sozinha; depois de salvar, troque pela próxima folha.</li>
         <li>Folha inteira no enquadramento, com as <b>quatro marcas pretas</b> dos cantos visíveis, de frente, com boa luz e sem sombra.</li>
         <li>Confira o resultado destacado sobre a foto antes de salvar.</li></ul>
@@ -2600,6 +2635,14 @@ async function vCorrecao(){
   $('#foto-cam').addEventListener('change', e => processar(e.target));
   $('#foto-arq').addEventListener('change', e => processar(e.target));
   $('#btn-camera').onclick = () => iniciarCamera(alvo);
+  $('#sel-sens').addEventListener('change', async e => {
+    try { localStorage.setItem('ac_sens', e.target.value); } catch (err) {}
+    if (leituraAtual && document.body.contains(leituraAtual.alvo.querySelector('#btn-salvar-corr'))) {   // relê a folha aberta, sem nova foto
+      const {L, alvo: a2, opt} = leituraAtual;
+      await mostrarCorrecao(medirMarcas(L, Number(e.target.value)), a2, opt);
+      toast('Folha relida com a sensibilidade ' + e.target.value + '.');
+    }
+  });
   $('#btn-parar').onclick = () => pararCamera();
 }
 
@@ -2682,7 +2725,9 @@ async function iniciarCamera(alvo){
 }
 window.addEventListener('hashchange', pararCamera);
 
+let leituraAtual = null;
 async function mostrarCorrecao(L, alvo, opt = {}){
+  leituraAtual = {L, alvo, opt};
   const D = await dadosAvaliacao(L.idAval), {a, questoes, mats} = D;
   const certa = questoes.map(x => respostaVersao(a.id_avaliacao, x, L.versao));
   const avisos = [];
@@ -2721,7 +2766,7 @@ async function mostrarCorrecao(L, alvo, opt = {}){
     .map(m => `<option value="${m.id_alunodisciplina}" ${sel === m.id_alunodisciplina ? 'selected' : ''}>${esc(m.ac_aluno.nome)} · ${esc(m.aluno_matricula)} · ${esc(m.ac_turma_disciplina.ac_turma.descricao)}</option>`).join('');
   const r0 = calcular();
   alvo.innerHTML = `
-    <div class="card"><div class="card-cab"><h3>${esc(a.descricao)} · ${a.ciclo}º ciclo · ${esc(a.ac_disciplina.descricao)}</h3><span class="tag" id="tag-versao">Versão ${L.versao}</span></div>
+    <div class="card"><div class="card-cab"><h3>${esc(a.descricao)} · ${a.ciclo}º ciclo · ${esc(a.ac_disciplina.descricao)}</h3><span class="tag" id="tag-versao">Versão ${L.versao}</span><span class="tag" title="Sensibilidade usada na leitura">Sensibilidade ${L.sens}</span></div>
       ${avisos.map(t => `<div class="aviso erro" style="margin:12px 18px 0">${esc(t)}</div>`).join('')}
       <div class="correcao-grade">
         <div class="foto-corr"><img id="img-corr" alt="Folha lida com as marcações destacadas"><p class="legenda-corr">
@@ -3518,6 +3563,8 @@ const MANUAL = [
       <li><b>🎥 Câmera ao vivo</b>: aponte para a folha e aguarde — a leitura é automática. Ou use <b>📷 Fotografar folha</b> / <b>Escolher imagem</b>.</li>
       <li>Confira a foto destacada (verde = acerto, vermelho = erro, círculo tracejado = resposta certa). Ajuste qualquer leitura na tabela.</li>
       <li><b>Salvar nota</b>: a nota vai para a <b>nota do ciclo</b> da avaliação e a foto fica guardada como comprovante (📷 na tela de Notas).</li></ol>
+    <h4>Sensibilidade da leitura</h4>
+    <p>De 1 (só marcas bem preenchidas) a 5 (lápis, caneta clara, marca parcial). O padrão é <b>4 · Alta</b>. Se marcas fracas não forem reconhecidas, aumente; se aparecerem marcas que o aluno não fez (sombra forte, rasuras), diminua. Ao mudar, a folha aberta é relida na hora, sem nova foto.</p>
     <p class="man-dica">Enquadre a folha inteira, de frente, com boa luz e as quatro marcas visíveis. Imprima a folha em tamanho real.</p>`},
   {id: 'notas', titulo: 'Notas, média, final e situação', rotas: ['notas'], html: `
     <p>Escolha a oferta. Para cada aluno aparecem os ciclos da IES, o componente (Projeto integrador / ME), a <b>Média</b>, a <b>Final</b>, a <b>Média c/ final</b>, o <b>% de faltas</b> e a <b>Situação</b>.</p>
