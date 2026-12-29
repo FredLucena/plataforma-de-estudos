@@ -68,6 +68,12 @@ nav .rodape-nav button{background:linear-gradient(180deg,rgba(255,255,255,.12),r
   box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 2px 0 rgba(0,0,0,.35),0 3px 8px rgba(0,0,0,.25)}
 nav .rodape-nav button:active{transform:translateY(2px);box-shadow:inset 0 2px 4px rgba(0,0,0,.4)}
 nav a{transition:color .18s,background .18s,box-shadow .18s,text-shadow .18s}
+/* itens das categorias em alto-relevo */
+nav a:not(.ativo):not(.ies-gerenciar){background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.03) 55%,rgba(0,0,0,.06));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 -1px 0 rgba(0,0,0,.28),0 2px 0 rgba(0,0,0,.38),0 4px 9px rgba(0,0,0,.28);
+  text-shadow:0 -1px 0 rgba(0,0,0,.45)}
+nav a:not(.ies-gerenciar){margin-bottom:6px}
+nav a:not(.ativo):not(.ies-gerenciar):active{transform:translateY(2px);box-shadow:inset 0 2px 5px rgba(0,0,0,.45)}
 nav a:hover,nav a:focus-visible{outline:none;color:#effdff;background:rgba(34,211,238,.10);
   text-shadow:0 0 3px #a5f3fc,0 0 8px #22d3ee,0 0 16px #22d3ee;
   box-shadow:0 0 0 1px rgba(103,232,249,.85),0 0 10px rgba(34,211,238,.65),0 0 22px rgba(34,211,238,.35),inset 0 0 10px rgba(34,211,238,.30)}
@@ -75,10 +81,15 @@ nav a.ativo:hover,nav a.ativo:focus-visible{color:var(--titulo);background:var(-
 html[data-tema="escuro"] nav a.ativo:hover{color:#fff;background:#22344d;text-shadow:0 0 3px #a5f3fc,0 0 8px #22d3ee}
 @media (prefers-reduced-motion:reduce){nav a{transition:none}}
 nav a.ativo{background:var(--card);color:var(--titulo);font-weight:600}
-nav .grupo{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin:16px 4px 6px;padding:6px 10px;
-  border-radius:6px;color:#8ea2ba;background:rgba(0,0,0,.22);
-  box-shadow:inset 0 2px 4px rgba(0,0,0,.45),inset 0 -1px 0 rgba(255,255,255,.04),0 1px 0 rgba(255,255,255,.07);
-  text-shadow:0 -1px 0 rgba(0,0,0,.75),0 1px 0 rgba(255,255,255,.10)}
+nav .grupo{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin:12px 4px 4px;padding:6px 10px;
+  border-radius:6px;color:#a9b8cc;background:transparent;box-shadow:none;text-shadow:none}
+.grupo-combo{display:flex;align-items:center;justify-content:space-between;width:calc(100% - 8px);border:0;font-family:inherit;cursor:pointer;text-align:left}
+.grupo-combo:hover,.grupo-combo:focus-visible{color:#effdff;outline:none;text-shadow:0 0 3px #a5f3fc,0 0 8px #22d3ee}
+.grupo-combo .seta{font-size:15px;font-weight:700;line-height:1;width:14px;text-align:center}
+.grupo-combo .seta::before{content:"+"}
+.grupo-combo[aria-expanded="true"] .seta::before{content:"−"}
+nav .sub-cat{display:flex;flex-direction:column;margin:0 0 4px 8px;padding-left:6px;border-left:2px solid rgba(255,255,255,.14)}
+nav .sub-cat[hidden]{display:none}
 nav .rodape-nav{margin-top:auto;font-size:12.5px;color:#a9b8cc;padding:12px;border-top:1px solid rgba(255,255,255,.12)}
 nav .rodape-nav button{margin-top:8px;width:100%;background:transparent;border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:8px;padding:7px;cursor:pointer}
 main{padding:28px 32px 16px;min-width:0;display:flex;flex-direction:column}
@@ -163,6 +174,20 @@ td.nw{white-space:nowrap}
 .filtro-sit{font-size:13px;padding:5px 8px;max-width:220px}
 .notas td.media-cel .media-val{display:block;font-size:16px;font-weight:800;color:var(--titulo);font-variant-numeric:tabular-nums;min-width:52px}
 .notas td.media-cel .media-val.baixa{color:var(--vermelho)}
+.planilha-tela{background:#fff;color:#000;font:12px/1.25 Arial,Helvetica,sans-serif;border-radius:6px}
+.planilha-tela table.planilha th{text-transform:none;letter-spacing:0;color:#000;background:#fff;font-size:inherit}
+.planilha-tela .pl-topo h1{font-family:Arial,Helvetica,sans-serif;color:#000;font-weight:700}
+.consolidado-tela{background:#fff;color:#000;font:12px/1.25 Arial,Helvetica,sans-serif;border-radius:6px;max-width:900px}
+.consolidado-tela table.consolidado th{text-transform:none;letter-spacing:0;color:#000}
+.planilha-tela .pl-legenda{font-size:11.5px;color:#555;margin:10px 0 0}
+.diario-ident{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 18px}
+.diario-ident small{display:block;font-size:11px;color:var(--suave);text-transform:uppercase;letter-spacing:.3px}.diario-ident b{font-size:14px;color:var(--titulo)}
+.diario-ident .res b{font-family:Georgia,serif;font-size:18px}
+.diario-sec .card-cab small.suave{color:var(--suave);font-size:12px;margin-left:8px}
+.diario-freq{font-size:12px}.diario-freq .nome-fixo small{display:block;font-size:11px;color:var(--suave)}.diario-notas td{white-space:nowrap}.diario-freq th.dia-cab{font-size:11px;white-space:nowrap}.diario-freq th.aula-n{font-size:10px;color:var(--suave);font-weight:500}
+.diario-freq td.pf{text-align:center;min-width:22px;padding:4px 2px;color:var(--suave)}.diario-freq td.pf.f,.falta-ex{color:var(--vermelho);font-weight:700}
+.diario-cont td{vertical-align:top}.diario-cont .previsto{color:var(--suave);font-style:italic}.diario-cont tr.bloq td{color:#9a6a00;font-style:italic}
+@media (max-width:900px){.diario-ident{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .notas small.contrib{display:block;font-size:10.5px;line-height:1.15;margin-top:3px;color:var(--suave);white-space:nowrap;font-weight:400;font-variant-numeric:tabular-nums}
 .notas td.tot{font-weight:700;text-align:center;font-variant-numeric:tabular-nums}.notas td.tot.baixa{color:var(--vermelho)}
 .legenda-notas{margin:0;padding:8px 18px 10px;font-size:12.5px;color:var(--suave)}
@@ -421,6 +446,7 @@ nav .rodape-nav .preferencias button{margin:0;flex:1;font-size:12.5px;padding:6p
   #app{grid-template-columns:1fr}
   nav{position:static;height:auto;flex-direction:row;flex-wrap:wrap;gap:2px;padding:10px}
   nav .marca,nav .grupo{display:none}
+  nav .sub-cat,nav .sub-cat[hidden]{display:contents}
   nav .rodape-nav{margin:0 0 0 auto;border:0;padding:0;display:flex;align-items:center;gap:8px}
   nav .rodape-nav span{display:none}
   nav .rodape-nav button{margin:0;width:auto}
@@ -453,6 +479,28 @@ nav .rodape-nav .preferencias button{margin:0;flex:1;font-size:12.5px;padding:6p
 .bt-manual{margin:6px 0;width:100%;text-align:left;cursor:pointer;background:none;border:1px solid rgba(255,255,255,.25);color:inherit;border-radius:8px;padding:7px 10px;font-size:13px}
 .bt-manual kbd{background:transparent;color:inherit;float:right}
 @media (max-width:760px){.man-corpo{grid-template-columns:1fr}.man-corpo aside{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--linha)}.man-corpo aside button{white-space:nowrap}#man-busca{width:140px}}
+
+/* ===== botões pressionados em baixo-relevo ===== */
+.btn{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -2px 0 rgba(0,0,0,.18),0 2px 0 rgba(0,0,0,.22),0 3px 6px rgba(0,0,0,.14);transition:transform .08s,box-shadow .08s,background .15s}
+.btn.sec{box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -2px 0 rgba(0,0,0,.06),0 2px 0 rgba(0,0,0,.12),0 3px 6px rgba(0,0,0,.08)}
+.btn:not(:disabled):active,.btn.sec:not(:disabled):active,a.btn:active,
+button:not(:disabled):not(.grupo-combo):active,.cantinho button:active,nav .rodape-nav button:active{
+  transform:translateY(2px);
+  background-image:radial-gradient(ellipse at 50% 60%,rgba(103,232,249,.45),rgba(34,211,238,.12) 55%,transparent 80%);
+  text-shadow:0 0 4px rgba(165,243,252,.9),0 0 10px rgba(34,211,238,.7);
+  box-shadow:inset 0 3px 6px rgba(0,0,0,.42),inset 0 1px 2px rgba(0,0,0,.3),inset 0 0 12px rgba(103,232,249,.55),
+    0 0 0 1px rgba(103,232,249,.75),0 0 10px rgba(34,211,238,.7),0 0 22px rgba(34,211,238,.45)!important}
+/* item da barra lateral selecionado fica "afundado", como botão pressionado */
+nav a.ativo,html[data-tema="escuro"] nav a.ativo,nav a.ativo:hover,nav a.ativo:focus-visible,html[data-tema="escuro"] nav a.ativo:hover{
+  background:rgba(4,12,26,.42) radial-gradient(ellipse at 50% 70%,rgba(34,211,238,.32),rgba(34,211,238,.08) 60%,transparent 85%);
+  color:#fff;font-weight:600;text-shadow:0 0 4px rgba(165,243,252,.9),0 0 10px rgba(34,211,238,.6);transform:translateY(1px);
+  box-shadow:inset 0 3px 7px rgba(0,0,0,.6),inset 0 1px 2px rgba(0,0,0,.5),inset 0 0 14px rgba(103,232,249,.35),
+    0 0 0 1px rgba(103,232,249,.55),0 0 9px rgba(34,211,238,.55),0 0 20px rgba(34,211,238,.3)}
+nav a.ativo::before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:3px;border-radius:2px;background:#67e8f9;box-shadow:0 0 6px #22d3ee}
+nav a.ativo{position:relative}
+nav a:not(.ativo):not(.ies-gerenciar):active{transform:translateY(2px);background:rgba(4,12,26,.35) radial-gradient(ellipse at 50% 70%,rgba(34,211,238,.35),transparent 80%);
+  text-shadow:0 0 4px rgba(165,243,252,.9),0 0 10px rgba(34,211,238,.6);
+  box-shadow:inset 0 3px 7px rgba(0,0,0,.55),inset 0 0 14px rgba(103,232,249,.4),0 0 0 1px rgba(103,232,249,.6),0 0 12px rgba(34,211,238,.55)}
 </style>
 </head>
 <body>
@@ -500,20 +548,33 @@ nav .rodape-nav .preferencias button{margin:0;flex:1;font-size:12.5px;padding:6p
       <select id="sel-ies"></select>
       <a href="#instituicoes" data-r="instituicoes" class="ies-gerenciar">Gerenciar instituições</a></div>
     <a href="#inicio" data-r="inicio">Início</a>
-    <div class="grupo">Estrutura</div>
-    <a href="#cursos" data-r="cursos">Cursos</a>
-    <a href="#disciplinas" data-r="disciplinas">Disciplinas</a>
-    <a href="#grades" data-r="grades">Grades curriculares</a>
-    <a href="#professores" data-r="professores">Professores</a>
-    <div class="grupo">Semestre</div>
-    <a href="#turmas" data-r="turmas">Turmas e ofertas</a>
-    <a href="#alunos" data-r="alunos">Alunos</a>
-    <a href="#matriculas" data-r="matriculas">Matrículas</a>
-    <a href="#notas" data-r="notas">Notas</a>
-    <div class="grupo">Avaliações</div>
-    <a href="#questoes" data-r="questoes">Banco de questões</a>
-    <a href="#avaliacoes" data-r="avaliacoes">Avaliações</a>
-    <a href="#correcao" data-r="correcao">Correção</a>
+    <button type="button" class="grupo grupo-combo" data-cat="estrutura" aria-expanded="false" aria-controls="cat-estrutura"><span>Estrutura</span><span class="seta" aria-hidden="true"></span></button>
+    <div class="sub-cat" id="cat-estrutura" role="group" aria-label="Estrutura" hidden>
+      <a href="#cursos" data-r="cursos">Cursos</a>
+      <a href="#disciplinas" data-r="disciplinas">Disciplinas</a>
+      <a href="#grades" data-r="grades">Grades curriculares</a>
+      <a href="#professores" data-r="professores">Professores</a>
+    </div>
+    <button type="button" class="grupo grupo-combo" data-cat="semestre" aria-expanded="false" aria-controls="cat-semestre"><span>Semestre</span><span class="seta" aria-hidden="true"></span></button>
+    <div class="sub-cat" id="cat-semestre" role="group" aria-label="Semestre" hidden>
+      <a href="#turmas" data-r="turmas">Turmas e ofertas</a>
+      <a href="#alunos" data-r="alunos">Alunos</a>
+      <a href="#matriculas" data-r="matriculas">Matrículas</a>
+      <a href="#notas" data-r="notas">Notas</a>
+    </div>
+    <button type="button" class="grupo grupo-combo" data-cat="avaliacoes" aria-expanded="false" aria-controls="cat-avaliacoes"><span>Avaliações</span><span class="seta" aria-hidden="true"></span></button>
+    <div class="sub-cat" id="cat-avaliacoes" role="group" aria-label="Avaliações" hidden>
+      <a href="#questoes" data-r="questoes">Banco de questões</a>
+      <a href="#avaliacoes" data-r="avaliacoes">Avaliações</a>
+      <a href="#correcao" data-r="correcao">Correção</a>
+    </div>
+    <button type="button" class="grupo grupo-combo" data-cat="relatorios" aria-expanded="false" aria-controls="cat-relatorios"><span>Relatórios</span><span class="seta" aria-hidden="true"></span></button>
+    <div class="sub-cat" id="cat-relatorios" role="group" aria-label="Relatórios" hidden>
+      <a href="#diario" data-r="diario">Diário de Classe</a>
+      <a href="#planilha" data-r="planilha">Planilha de Notas</a>
+      <a href="#consolidado" data-r="consolidado">Total de Faltas e Notas</a>
+      <a href="#conteudo" data-r="conteudo">Conteúdo Ministrado</a>
+    </div>
     <div class="rodape-nav"><span id="usuario-email"></span>
       <label class="chk-nav"><input type="checkbox" id="chk-estat"> Barra de estatísticas</label>
       <div class="preferencias"><button type="button" class="bt-tela" title="Tela inteira">⛶ Tela inteira</button><button type="button" class="bt-tema" title="Alternar modo escuro">☾ Escuro</button></div>
@@ -2483,15 +2544,17 @@ async function htmlParaPdf(html, aoAvancar){
     const doc = quadro.contentDocument;
     const paginas = [...doc.body.children].filter(el => el.matches('.capa, .pag, .folha'));
     const css = [...doc.querySelectorAll('style')].map(st => st.textContent).join('\n').replace(/@media screen\s*\{[^{}]*(\{[^{}]*\}[^{}]*)*\}/g, '');
-    const DPI = 170, W = Math.round(210 / 25.4 * DPI), H = Math.round(297 / 25.4 * DPI);
+    const DPI = 170, LR = Math.round(210 / 25.4 * DPI), AR = Math.round(297 / 25.4 * DPI);   // A4 em pixels (retrato)
     const ser = new XMLSerializer();
     const carregarImg = src => new Promise((ok, falha) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => falha(new Error('imagem')); im.src = src; });
     const svgUrl = t => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(t);
     let rapido = true;                                // desenho direto via SVG; se o navegador não permitir, usa html2canvas
-    const pdf = new window.jspdf.jsPDF({unit: 'mm', format: 'a4', orientation: 'portrait', compress: true});
+    const deitada = el => el.classList.contains('paisagem');
+    const pdf = new window.jspdf.jsPDF({unit: 'mm', format: 'a4', orientation: paginas[0] && deitada(paginas[0]) ? 'landscape' : 'portrait', compress: true});
     for (let k = 0; k < paginas.length; k++) {
       if (aoAvancar) aoAvancar(k + 1, paginas.length);
-      const el = paginas[k];
+      const el = paginas[k], paisagem = deitada(el);
+      const W = paisagem ? AR : LR, H = paisagem ? LR : AR;   // página deitada: largura e altura trocadas
       const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
       const cx = canvas.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, H);
       if (el.classList.contains('folha')) {
@@ -2522,8 +2585,8 @@ async function htmlParaPdf(html, aoAvancar){
           } finally { paginas.forEach(p => p.style.display = ''); }
         }
       }
-      if (k) pdf.addPage('a4', 'portrait');
-      pdf.addImage(canvas.toDataURL('image/jpeg', 0.8), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+      if (k) pdf.addPage('a4', paisagem ? 'landscape' : 'portrait');
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.8), 'JPEG', 0, 0, paisagem ? 297 : 210, paisagem ? 210 : 297, undefined, 'FAST');
       await new Promise(r => setTimeout(r, 0));
     }
     return URL.createObjectURL(pdf.output('blob'));
@@ -3489,7 +3552,17 @@ document.addEventListener('click', e => {
    ========================================================= */
 const ROTAS = {inicio:vInicio, cursos:vCursos, disciplinas:vDisciplinas, grades:vGrades, grade:vGrade,
   turmas:vTurmas, turma:vTurma, alunos:vAlunos, matriculas:vMatriculas,
-  plano:vPlano, frequencia:vFrequencia, notas:vNotas, professores:vProfessores, correcao:vCorrecao, questoes:vQuestoes, instituicoes:vInstituicoes, avaliacoes:vAvaliacoes, avaliacao:vAvaliacao};
+  plano:vPlano, frequencia:vFrequencia, notas:vNotas, professores:vProfessores, diario:vDiario, planilha:vPlanilha, consolidado:vConsolidado, conteudo:vConteudo, correcao:vCorrecao, questoes:vQuestoes, instituicoes:vInstituicoes, avaliacoes:vAvaliacoes, avaliacao:vAvaliacao};
+// combo da categoria Relatórios na barra lateral
+// categorias da barra lateral: abrem e fecham com + / −; o estado fica guardado
+function abrirCategoria(cat, abrir){
+  const b = document.querySelector(`nav [data-cat="${cat}"]`), m = $('#cat-' + cat); if (!b || !m) return;
+  const v = abrir ?? m.hidden;
+  m.hidden = !v; b.setAttribute('aria-expanded', String(v));
+  try { const abertas = new Set(JSON.parse(localStorage.getItem('ac_menu') || '[]')); v ? abertas.add(cat) : abertas.delete(cat); localStorage.setItem('ac_menu', JSON.stringify([...abertas])); } catch (e) {}
+}
+document.addEventListener('click', e => { const b = e.target.closest('nav [data-cat]'); if (b) abrirCategoria(b.dataset.cat); });
+try { JSON.parse(localStorage.getItem('ac_menu') || '[]').forEach(c => abrirCategoria(c, true)); } catch (e) {}
 const MENU = {grade:'grades', turma:'turmas', plano:'turmas', frequencia:'turmas', avaliacao:'avaliacoes'};
 
 async function navegar(){
@@ -3497,6 +3570,8 @@ async function navegar(){
   const [rota, id, id2] = (location.hash.slice(1) || 'inicio').split('/');
   const fn = ROTAS[rota] || vInicio;
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('ativo', a.dataset.r === (MENU[rota] || (ROTAS[rota] ? rota : 'inicio'))));
+  const atv = document.querySelector('nav .sub-cat .ativo');
+  if (atv && atv.parentElement.hidden) abrirCategoria(atv.parentElement.id.slice(4), true);
   if (!C().innerHTML) C().innerHTML = '<div class="carregando">Carregando…</div>';
   fonteExport = null;
   try { await fn(id, id2); }
@@ -3626,6 +3701,581 @@ sb.auth.onAuthStateChange((evento, sessao) => {
 });
 atualizarPreferencias();
 
+
+/* =========================================================
+   Diário de Classe: identificação, frequência, conteúdo ministrado e notas da oferta
+   ========================================================= */
+async function carregarDiario(id){
+  const o = await q(sb.from('ac_turma_disciplina')
+    .select('id_turmadisciplina,dia_semana,data_inicio,vagas,ac_docente(nome),ac_turma!inner(cd_turma,descricao,semestre,turno,instituicao_id_instituicao),ac_disciplina(cd_disciplina,descricao,ch)')
+    .eq('id_turmadisciplina', id).maybeSingle());
+  if (!o) return null;
+  const [dias, mats] = await Promise.all([
+    q(sb.from('ac_aula').select('id_aula,data,qtd_aula,bloqueado,motivo_bloqueio,ac_aula_conteudo!ac_aula_conteudo_aula_id_aula_fkey(numero,assunto_previsto,assunto_realizado,horario_inicio,horario_fim)')
+      .eq('turma_disciplina_id_turmadisciplina', id).order('data')),
+    q(sb.from('ac_aluno_disciplina').select('id_alunodisciplina,aluno_matricula,situacao,media,nota_final,media_final,ac_aluno(nome)').eq('turma_disciplina_id_turmadisciplina', id))
+  ]);
+  dias.sort((a, b) => a.data.localeCompare(b.data));
+  dias.forEach(d => d.ac_aula_conteudo.sort((a, b) => a.numero - b.numero));
+  mats.sort((a, b) => porNome(a.ac_aluno.nome, b.ac_aluno.nome));
+  const ativos = dias.filter(d => !d.bloqueado);
+  const ids = mats.map(m => m.id_alunodisciplina);
+  const [regs, ciclos, extras] = await Promise.all([
+    ativos.length && mats.length ? q(sb.from('ac_aluno_aula').select('aluno_matricula,aula_id_aula,numero,falta').in('aula_id_aula', ativos.map(d => d.id_aula))) : [],
+    ids.length ? q(sb.from('ac_nota_ciclo').select('aluno_disciplina_id_alunodisciplina,ciclo,nota').in('aluno_disciplina_id_alunodisciplina', ids)) : [],
+    ids.length ? q(sb.from('ac_nota_extra').select('aluno_disciplina_id_alunodisciplina,ciclo,nota').in('aluno_disciplina_id_alunodisciplina', ids)) : []
+  ]);
+  const freq = {};   // freq[matricula][aula|numero] = falta
+  regs.forEach(r => (freq[r.aluno_matricula] = freq[r.aluno_matricula] || {})[r.aula_id_aula + '|' + r.numero] = r.falta);
+  const nc = {}, ex = {};
+  ciclos.forEach(r => (nc[r.aluno_disciplina_id_alunodisciplina] = nc[r.aluno_disciplina_id_alunodisciplina] || {})[r.ciclo] = Number(r.nota));
+  extras.forEach(r => (ex[r.aluno_disciplina_id_alunodisciplina] = ex[r.aluno_disciplina_id_alunodisciplina] || {})[r.ciclo] = Number(r.nota));
+  // colunas de aula (dias não bloqueados × aulas do dia)
+  const colunas = ativos.flatMap(d => d.ac_aula_conteudo.map(c => ({dia: d, c, chave: d.id_aula + '|' + c.numero})));
+  const aulasProg = colunas.length;
+  const ministradas = colunas.filter(x => (x.c.assunto_realizado || '').trim()).length;
+  const qtdCiclos = Math.max(1, Number(iesAtual.qtd_ciclos) || 2), CICLOS = Array.from({length: qtdCiclos}, (_, k) => k + 1);
+  const extraCiclos = (iesAtual.extra_ciclos || []).map(Number).filter(c => c <= qtdCiclos);
+  const extraPeso = iesAtual.extra_modo === 'PESO', extraNome = iesAtual.extra_nome || 'Extra';
+  const alunos = mats.map(m => {
+    const f = freq[m.aluno_matricula] || {};
+    const faltas = colunas.filter(x => f[x.chave] === true).length;
+    const notas = CICLOS.map(c => {
+      const base = (nc[m.id_alunodisciplina] || {})[c] ?? null, x = (ex[m.id_alunodisciplina] || {})[c] ?? null;
+      const tem = extraCiclos.includes(c);
+      return {c, base, extra: tem ? x : undefined, total: !tem || extraPeso ? base : (base != null && x != null ? Math.min(10, Math.round((base + x) * 10) / 10) : null)};
+    });
+    return {m, f, faltas, pct: aulasProg ? faltas * 100 / aulasProg : 0, notas};
+  });
+  return {o, dias, ativos, colunas, aulasProg, ministradas, alunos, CICLOS, extraCiclos, extraPeso, extraNome};
+}
+
+const nDiario = v => v == null || isNaN(v) ? '—' : Number(v).toLocaleString('pt-BR', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const horaCurta = h => h ? String(h).slice(0, 5) : '';
+
+async function vDiario(id){
+  if (exigeIES()) return;
+  const ofertas = (await q(sb.from('ac_turma_disciplina')
+    .select('id_turmadisciplina,ac_docente(nome),ac_turma!inner(cd_turma,descricao,semestre,turno,instituicao_id_instituicao),ac_disciplina(cd_disciplina,descricao)')
+    .eq('ac_turma.instituicao_id_instituicao', IES())))
+    .sort((a,b) => b.ac_turma.semestre.localeCompare(a.ac_turma.semestre) || porNome(a.ac_turma.descricao,b.ac_turma.descricao) || porNome(a.ac_disciplina.descricao,b.ac_disciplina.descricao));
+  const grupos = new Map();
+  ofertas.forEach(o => { const k = `${o.ac_turma.semestre} · ${o.ac_turma.descricao}`; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(o); });
+  const atual = ofertas.find(o => String(o.id_turmadisciplina) === String(id));
+  const seletor = `<div class="card"><div class="barra">
+      <label for="sel-oferta" style="font-weight:600;font-size:13.5px">Oferta</label>
+      <select id="sel-oferta" style="flex:1;min-width:260px"><option value="">${ofertas.length ? 'Escolha a turma e a disciplina…' : 'Nenhuma oferta cadastrada'}</option>
+      ${[...grupos].map(([k, os]) => `<optgroup label="${esc(k)}">${os.map(o =>
+        `<option value="${o.id_turmadisciplina}" ${atual === o ? 'selected' : ''}>${esc(o.ac_disciplina.descricao)}${o.ac_docente ? ' · ' + esc(o.ac_docente.nome) : ''}</option>`).join('')}</optgroup>`).join('')}
+      </select></div></div>`;
+  const ligar = () => { $('#sel-oferta').onchange = e => location.hash = e.target.value ? '#diario/' + e.target.value : '#diario'; };
+  if (!atual) {
+    C().innerHTML = `<div class="cab"><div><h2>Diário de Classe</h2><p>Registro completo da disciplina ofertada: identificação, frequência, conteúdo ministrado e notas</p></div></div>${seletor}`;
+    ligar(); return;
+  }
+  const D = await carregarDiario(id);
+  const {o, dias, colunas, aulasProg, ministradas, alunos, CICLOS, extraCiclos, extraPeso, extraNome} = D;
+  const bloqueados = dias.filter(d => d.bloqueado);
+  const ident = [
+    ['Instituição', iesAtual.nome], ['Turma', `${o.ac_turma.descricao} · ${TURNOS[o.ac_turma.turno] || ''}`], ['Período letivo', o.ac_turma.semestre],
+    ['Disciplina', `${o.ac_disciplina.cd_disciplina} · ${o.ac_disciplina.descricao}`], ['Carga horária', `${o.ac_disciplina.ch} h`],
+    ['Professor(a)', o.ac_docente ? o.ac_docente.nome : '— não informado —'], ['Dia de aula', o.dia_semana ? DIAS[o.dia_semana] : '—'],
+    ['Início', o.data_inicio ? dataBR(o.data_inicio) : '—']];
+  const resumo = [['Aulas programadas', aulasProg], ['Aulas ministradas', `${ministradas} de ${aulasProg}`], ['Dias bloqueados', bloqueados.length], ['Alunos', alunos.length]];
+  const cabFreq = `<tr><th class="fixa num">Nº</th><th class="fixa nome-fixo">Aluno</th>${D.ativos.map(d => `<th colspan="${d.ac_aula_conteudo.length}" class="dia-cab">${dataBR(d.data).slice(0, 5)}</th>`).join('')}<th class="num">Faltas</th><th class="num">%</th></tr>
+    <tr><th class="fixa"></th><th class="fixa nome-fixo"></th>${colunas.map(x => `<th class="aula-n">${x.c.numero}ª</th>`).join('')}<th></th><th></th></tr>`;
+  const sitTag = s => `<span class="tag ${['APM', 'ANF'].includes(s) ? 'ap' : ['RPM', 'RNF', 'RPF'].includes(s) ? 'rp' : ''}" title="${esc(SITUACOES[s] || '')}">${s}</span>`;
+  C().innerHTML = `<a class="voltar" href="#turma/${o.ac_turma.cd_turma}">← ${esc(o.ac_turma.descricao)}</a>
+    <div class="cab"><div><h2>Diário de Classe · ${esc(o.ac_disciplina.descricao)}</h2><p><span class="mono">${esc(o.ac_disciplina.cd_disciplina)}</span> · ${esc(o.ac_turma.descricao)} · ${esc(o.ac_turma.semestre)}${o.ac_docente ? ' · Prof. ' + esc(o.ac_docente.nome) : ''}</p></div>
+      <div class="cab-acoes"><button class="btn" data-a="pdf">Gerar diário (PDF)</button><a class="btn sec" href="#frequencia/${id}" style="text-decoration:none">Frequência</a><a class="btn sec" href="#notas/${id}" style="text-decoration:none">Notas</a></div></div>
+    ${seletor}
+    <div class="card"><div class="card-cab"><h3>Identificação</h3></div><div class="card-corpo diario-ident">
+      ${ident.map(([r, v]) => `<div><small>${r}</small><b>${esc(String(v))}</b></div>`).join('')}
+      ${resumo.map(([r, v]) => `<div class="res"><small>${r}</small><b>${esc(String(v))}</b></div>`).join('')}</div></div>
+    <div class="card diario-sec"><div class="card-cab"><h3>Registro de frequência</h3><small class="suave">· presença &nbsp; <b class="falta-ex">F</b> falta &nbsp; em branco: chamada não feita</small></div>
+      ${colunas.length && alunos.length ? `<div class="rolagem"><table class="diario-freq"><thead>${cabFreq}</thead><tbody>${alunos.map((a, i) => `<tr>
+        <td class="fixa num">${i + 1}</td><td class="fixa nome-fixo"><span class="nw">${esc(a.m.ac_aluno.nome)}</span><small class="mono">${esc(a.m.aluno_matricula)}</small></td>
+        ${colunas.map(x => { const v = a.f[x.chave]; return `<td class="pf ${v === true ? 'f' : ''}">${v === true ? 'F' : v === false ? '·' : ''}</td>`; }).join('')}
+        <td class="num">${a.faltas}</td><td class="num ${a.pct > limiteFaltas() ? 'baixa' : ''}">${a.pct.toLocaleString('pt-BR', {maximumFractionDigits: 1})}%</td></tr>`).join('')}</tbody></table></div>`
+        : `<div class="card-corpo">${colunas.length ? 'Nenhum aluno matriculado.' : `Ainda não há aulas no plano. <a href="#plano/${id}">Gere as aulas</a>.`}</div>`}</div>
+    <div class="card diario-sec"><div class="card-cab"><h3>Conteúdo ministrado</h3><small class="suave">assunto realizado; em cinza, o previsto quando o realizado ainda não foi registrado</small></div>
+      ${dias.length ? `<div class="rolagem"><table class="diario-cont"><thead><tr><th>Data</th><th class="num">Aula</th><th>Horário</th><th>Conteúdo</th></tr></thead><tbody>${dias.map(d => d.bloqueado
+        ? `<tr class="bloq"><td class="nw">${dataBR(d.data)}</td><td></td><td></td><td>Sem aula — ${esc(d.motivo_bloqueio || 'dia bloqueado')}</td></tr>`
+        : d.ac_aula_conteudo.map((c, k) => `<tr>${k === 0 ? `<td class="nw" rowspan="${d.ac_aula_conteudo.length}">${dataBR(d.data)}</td>` : ''}<td class="num">${c.numero}ª</td>
+          <td class="nw">${horaCurta(c.horario_inicio)}${c.horario_fim ? '–' + horaCurta(c.horario_fim) : ''}</td>
+          <td>${(c.assunto_realizado || '').trim() ? esc(c.assunto_realizado) : `<span class="previsto">${esc(c.assunto_previsto || '—')}</span>`}</td></tr>`).join('')).join('')}</tbody></table></div>`
+        : `<div class="card-corpo">Ainda não há aulas no plano.</div>`}</div>
+    <div class="card diario-sec"><div class="card-cab"><h3>Notas e resultado</h3></div>
+      ${alunos.length ? `<div class="rolagem"><table class="diario-notas"><thead><tr><th class="num">Nº</th><th>Matrícula</th><th>Aluno</th>
+        ${CICLOS.map(c => `<th class="num">${c}º ciclo</th>${extraCiclos.includes(c) ? `<th class="num">${esc(extraNome)}</th>${extraPeso ? '' : `<th class="num">Total ${c}º</th>`}` : ''}`).join('')}
+        <th class="num">Média</th><th class="num">Final</th><th class="num">Média c/ final</th><th class="num">Faltas</th><th>Situação</th></tr></thead>
+        <tbody>${alunos.map((a, i) => `<tr><td class="num">${i + 1}</td><td class="mono">${esc(a.m.aluno_matricula)}</td><td>${esc(a.m.ac_aluno.nome)}</td>
+          ${a.notas.map(n => `<td class="num">${nDiario(n.base)}</td>${n.extra !== undefined ? `<td class="num">${nDiario(n.extra)}</td>${extraPeso ? '' : `<td class="num">${nDiario(n.total)}</td>`}` : ''}`).join('')}
+          <td class="num"><b>${nDiario(a.m.media)}</b></td><td class="num">${nDiario(a.m.nota_final)}</td><td class="num">${nDiario(a.m.media_final)}</td>
+          <td class="num">${a.faltas}</td><td>${sitTag(a.m.situacao)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="card-corpo">Nenhum aluno matriculado.</div>'}</div>`;
+  ligar();
+  bind(C(), {pdf: () => gerarDiarioPdf(D)});
+}
+
+/* PDF do diário: identificação e conteúdo (retrato), frequência (paisagem, dividida em blocos de aulas e de alunos), notas e assinaturas */
+async function gerarDiarioPdf(D){
+  const janela = window.open('', '_blank');
+  if (!janela) return toast('O navegador bloqueou a nova janela. Permita pop-ups para este site e tente de novo.', 'erro');
+  const progresso = t => { try { janela.document.body.innerHTML = `<p style="font:16px system-ui,sans-serif;padding:24px;color:#1f3b5c">${t}</p>`; } catch (e) {} };
+  janela.document.write('<title>Gerando diário…</title><body></body>'); progresso('Gerando o diário de classe…');
+  try {
+    const {o, dias, ativos, colunas, aulasProg, ministradas, alunos, CICLOS, extraCiclos, extraPeso, extraNome} = D;
+    const titulo = `${o.ac_disciplina.cd_disciplina} · ${o.ac_disciplina.descricao} · ${o.ac_turma.descricao} · ${o.ac_turma.semestre}`;
+    const cabeca = `<div class="cabeca"><b>DIÁRIO DE CLASSE</b><span>${esc(iesAtual.nome)}</span></div>`;
+    const linhaId = `<div class="id-linha">${esc(titulo)}${o.ac_docente ? ' · Prof. ' + esc(o.ac_docente.nome) : ''}</div>`;
+    // 1) identificação + conteúdo (fluxo em páginas retrato)
+    const ident = [['Instituição', iesAtual.nome], ['Turma', `${o.ac_turma.descricao} · ${TURNOS[o.ac_turma.turno] || ''}`], ['Período letivo', o.ac_turma.semestre],
+      ['Disciplina', `${o.ac_disciplina.cd_disciplina} · ${o.ac_disciplina.descricao}`], ['Carga horária', `${o.ac_disciplina.ch} h`],
+      ['Professor(a)', o.ac_docente ? o.ac_docente.nome : ''], ['Dia de aula', o.dia_semana ? DIAS[o.dia_semana] : ''], ['Início', o.data_inicio ? dataBR(o.data_inicio) : ''],
+      ['Aulas programadas', String(aulasProg)], ['Aulas ministradas', `${ministradas} de ${aulasProg}`], ['Alunos', String(alunos.length)]];
+    let fluxo1 = `<div class="fonte" data-orient="retrato">${cabeca}
+      <div class="bloco ident">${ident.map(([r, v]) => `<div><small>${r}</small><b>${esc(v)}</b></div>`).join('')}</div>
+      <h3 class="sec">Conteúdo ministrado</h3>
+      <div class="lin-c cab-c repete"><span>Data</span><span>Aula</span><span>Horário</span><span>Conteúdo</span></div>`;
+    dias.forEach(d => {
+      if (d.bloqueado) { fluxo1 += `<div class="lin-c bloq"><span>${dataBR(d.data)}</span><span></span><span></span><span>Sem aula — ${esc(d.motivo_bloqueio || 'dia bloqueado')}</span></div>`; return; }
+      d.ac_aula_conteudo.forEach((c, k) => {
+        const real = (c.assunto_realizado || '').trim();
+        fluxo1 += `<div class="lin-c ${k === 0 ? 'novo-dia' : ''}"><span>${k === 0 ? dataBR(d.data) : ''}</span><span>${c.numero}ª</span><span>${horaCurta(c.horario_inicio)}${c.horario_fim ? '–' + horaCurta(c.horario_fim) : ''}</span>
+          <span>${real ? esc(real) : `<i>${esc(c.assunto_previsto || '')}</i>`}</span></div>`;
+      });
+    });
+    if (!dias.length) fluxo1 += '<p>Não há aulas no plano.</p>';
+    fluxo1 += '</div>';
+    // 2) frequência: páginas paisagem com até 30 colunas de aula e 30 alunos
+    let paginasFreq = '';
+    if (colunas.length && alunos.length) {
+      const blocosDias = []; let atualB = [], n = 0;
+      ativos.forEach(d => { const q2 = d.ac_aula_conteudo.length; if (n + q2 > 30 && atualB.length) { blocosDias.push(atualB); atualB = []; n = 0; } atualB.push(d); n += q2; });
+      if (atualB.length) blocosDias.push(atualB);
+      const POR_PAG = 26;
+      blocosDias.forEach((bd, bi) => {
+        const cols = bd.flatMap(d => d.ac_aula_conteudo.map(c => d.id_aula + '|' + c.numero));
+        const ultimo = bi === blocosDias.length - 1;
+        for (let ini = 0; ini < alunos.length; ini += POR_PAG) {
+          const fatia = alunos.slice(ini, ini + POR_PAG);
+          paginasFreq += `<section class="pag paisagem"><div class="conteudo">${cabeca}${linhaId}
+            <h3 class="sec">Registro de frequência ${blocosDias.length > 1 ? `· aulas de ${dataBR(bd[0].data)} a ${dataBR(bd[bd.length - 1].data)}` : ''}</h3>
+            <table class="freq"><thead><tr><th class="n">Nº</th><th class="nome">Aluno</th>${bd.map(d => `<th colspan="${d.ac_aula_conteudo.length}" class="dia">${dataBR(d.data).slice(0, 5)}</th>`).join('')}
+              ${ultimo ? '<th class="tot">Faltas</th><th class="tot">%</th>' : ''}</tr>
+              <tr><th></th><th></th>${bd.flatMap(d => d.ac_aula_conteudo.map(c => `<th class="au">${c.numero}</th>`)).join('')}${ultimo ? '<th></th><th></th>' : ''}</tr></thead>
+            <tbody>${fatia.map((a, i) => `<tr><td class="n">${ini + i + 1}</td><td class="nome">${esc(a.m.ac_aluno.nome)}</td>${cols.map(k => { const v = a.f[k]; return `<td class="pf${v === true ? ' f' : ''}">${v === true ? 'F' : v === false ? '·' : ''}</td>`; }).join('')}
+              ${ultimo ? `<td class="tot">${a.faltas}</td><td class="tot">${a.pct.toLocaleString('pt-BR', {maximumFractionDigits: 1})}</td>` : ''}</tr>`).join('')}</tbody></table>
+            <p class="legenda">· presença · F falta · em branco: chamada não registrada · % de faltas sobre ${aulasProg} aulas programadas</p></div></section>`;
+        }
+      });
+    }
+    // 3) notas e resultado + assinaturas (fluxo retrato)
+    const cabN = `<tr><th>Nº</th><th>Matrícula</th><th class="esq">Aluno</th>${CICLOS.map(c => `<th>${c}º ciclo</th>${extraCiclos.includes(c) ? `<th>${esc(extraNome)}</th>${extraPeso ? '' : `<th>Total</th>`}` : ''}`).join('')}<th>Média</th><th>Final</th><th>M. final</th><th>Faltas</th><th>Situação</th></tr>`;
+    let fluxo2 = `<div class="fonte" data-orient="retrato">${cabeca}${linhaId}<h3 class="sec">Notas e resultado final</h3>
+      <table class="notas repete-tab"><thead>${cabN}</thead></table>`;
+    alunos.forEach((a, i) => {
+      fluxo2 += `<table class="notas linha"><tbody><tr><td>${i + 1}</td><td>${esc(a.m.aluno_matricula)}</td><td class="esq">${esc(a.m.ac_aluno.nome)}</td>
+        ${a.notas.map(n => `<td>${nDiario(n.base)}</td>${n.extra !== undefined ? `<td>${nDiario(n.extra)}</td>${extraPeso ? '' : `<td>${nDiario(n.total)}</td>`}` : ''}`).join('')}
+        <td><b>${nDiario(a.m.media)}</b></td><td>${nDiario(a.m.nota_final)}</td><td>${nDiario(a.m.media_final)}</td><td>${a.faltas}</td><td><b>${a.m.situacao}</b></td></tr></tbody></table>`;
+    });
+    fluxo2 += `<p class="legenda">${Object.entries(SITUACOES).map(([c, t]) => `${c}: ${esc(t)}`).join(' · ')}</p>
+      <div class="fecho"><div class="assin"><div><span></span>Professor(a)${o.ac_docente ? ': ' + esc(o.ac_docente.nome) : ''}</div><div><span></span>Coordenação do curso</div></div>
+      <p class="emitido">Emitido em ${new Date().toLocaleDateString('pt-BR')} pelo Sistema Acadêmico.</p></div></div>`;
+    // colunas da tabela de notas: larguras iguais nas linhas (cada linha é uma tabela, para poder dividir as páginas)
+    const ncol = 3 + CICLOS.length + extraCiclos.length * (extraPeso ? 1 : 2) + 5;
+    const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Diário de Classe</title><style>
+      @page { size: A4; margin: 0; }
+      html, body { margin: 0; padding: 0; } body { font: 10pt/1.35 Arial, Helvetica, sans-serif; color: #000; }
+      .pag { position: relative; overflow: hidden; box-sizing: border-box; background: #fff; font: 10pt/1.35 Arial, Helvetica, sans-serif; color: #000; }
+      .pag.retrato { width: 210mm; height: 297mm; padding: 14mm 14mm 16mm; } .pag.retrato .conteudo { height: 267mm; overflow: hidden; }
+      .pag.paisagem { width: 297mm; height: 210mm; padding: 10mm 10mm 14mm; } .pag.paisagem .conteudo { height: 186mm; overflow: hidden; }
+      .fonte[data-orient="retrato"] { width: 182mm; }
+      .rodape { position: absolute; left: 0; right: 0; bottom: 6mm; text-align: center; font-size: 8pt; color: #555; }
+      .cabeca { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1.5px solid #000; padding-bottom: 3px; margin-bottom: 6px; }
+      .cabeca b { font-size: 14pt; letter-spacing: .5px; } .cabeca span { font-size: 9pt; }
+      .id-linha { font-size: 8.5pt; color: #333; margin-bottom: 4px; }
+      h3.sec { font-size: 11pt; margin: 10px 0 5px; }
+      .ident { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 14px; border: 1px solid #999; border-radius: 4px; padding: 8px 10px; }
+      .ident small { display: block; font-size: 7.5pt; color: #555; text-transform: uppercase; } .ident b { font-size: 9.5pt; }
+      .lin-c { display: grid; grid-template-columns: 22mm 11mm 22mm 1fr; gap: 0 6px; font-size: 8.8pt; padding: 2px 0; border-bottom: .5px solid #ccc; }
+      .lin-c.cab-c { font-weight: 700; border-bottom: 1px solid #000; font-size: 8.5pt; } .lin-c.novo-dia { border-top: .8px solid #888; }
+      .lin-c i { color: #777; } .lin-c.bloq { color: #8a5a00; font-style: italic; }
+      table { border-collapse: collapse; } .freq { width: 100%; font-size: 7.2pt; table-layout: fixed; }
+      .freq th, .freq td { border: .5px solid #777; padding: 0 2px; text-align: center; height: 5mm; line-height: 1.1; overflow: hidden; white-space: nowrap; }
+      .freq .n { width: 6mm; } .freq .nome { width: 58mm; text-align: left; } .freq .tot { width: 10mm; } .freq th.dia { font-size: 6.8pt; } .freq th.au { font-size: 6pt; color: #444; }
+      .freq td.f { font-weight: 700; color: #b00000; }
+      table.notas { width: 100%; table-layout: fixed; font-size: 8pt; }
+      table.notas th, table.notas td { border: .5px solid #777; padding: 2px 3px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      table.notas col.nome, table.notas .esq { text-align: left; } table.notas.linha { margin-top: -.5px; }
+      table.notas tr > :nth-child(1) { width: 7mm; } table.notas tr > :nth-child(2) { width: 20mm; } table.notas tr > :nth-child(3) { width: ${Math.max(40, 182 - 7 - 20 - (ncol - 3) * 12)}mm; }
+      .legenda { font-size: 7.5pt; color: #444; margin: 5px 0; }
+      .assin { display: flex; gap: 20mm; margin-top: 22mm; } .assin div { flex: 1; text-align: center; font-size: 9pt; } .assin span { display: block; border-top: 1px solid #000; margin-bottom: 3px; }
+      .emitido { font-size: 7.5pt; color: #555; margin-top: 8mm; }
+      @media screen { body { background: #888; padding: 12px 0; } .pag { margin: 0 auto 12px; } }
+    </style></head><body>${fluxo1}${paginasFreq}${fluxo2}
+    <script>
+      function paginar(){
+        document.querySelectorAll('.fonte').forEach(fonte => {
+          const orient = fonte.dataset.orient || 'retrato', blocos = [...fonte.children];
+          let pag = null, area = null, repete = null;
+          const nova = () => { pag = document.createElement('section'); pag.className = 'pag ' + orient; area = document.createElement('div'); area.className = 'conteudo'; pag.appendChild(area); fonte.parentNode.insertBefore(pag, fonte); };
+          nova();
+          blocos.forEach(b => {
+            if (b.classList.contains('repete') || b.classList.contains('repete-tab')) repete = b;
+            area.appendChild(b);
+            if (area.scrollHeight > area.clientHeight + 1 && area.children.length > 1) {
+              nova();
+              const ehLinha = b.classList.contains('linha') || b.classList.contains('lin-c');   // cabeçalho da tabela só se a página continua a tabela
+              if (repete && repete !== b && ehLinha) area.appendChild(repete.cloneNode(true));
+              area.appendChild(b);
+            }
+          });
+          fonte.remove();
+        });
+        const todas = [...document.querySelectorAll('.pag')];
+        todas.forEach((p, k) => { const r = document.createElement('div'); r.className = 'rodape'; r.textContent = ${JSON.stringify('Diário de Classe · ' + titulo)} + ' · Página ' + (k + 1) + ' de ' + todas.length; p.appendChild(r); });
+      }
+      window.pronto = new Promise(ok => window.addEventListener('load', async () => { try { await document.fonts.ready; } catch (e) {} paginar(); ok(); }));
+    <\/script></body></html>`;
+    const nome = `Diario de Classe - ${o.ac_disciplina.descricao} - ${o.ac_turma.descricao} - ${o.ac_turma.semestre}`.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim() + '.pdf';
+    const url = await htmlParaPdf(html, (k, n) => progresso(`Gerando o diário… página ${k} de ${n}`));
+    janela.document.open();
+    janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>${esc(nome)}</title>
+      <style>html,body{margin:0;height:100%;font-family:system-ui,sans-serif}.barra{display:flex;gap:14px;align-items:center;padding:10px 16px;background:#1f3b5c;color:#fff;font-size:14px}
+      .barra a{background:#fff;color:#1f3b5c;padding:7px 14px;border-radius:6px;text-decoration:none;font-weight:600}iframe{border:0;width:100%;height:calc(100% - 50px)}</style></head>
+      <body><div class="barra"><a href="${url}" download="${esc(nome)}">Baixar PDF</a><span>Imprima em <b>Tamanho real</b> (100%).</span></div>
+      <iframe src="${url}" title="${esc(nome)}"></iframe></body></html>`);
+    janela.document.close();
+  } catch (e) { janela.close(); toast(erroMsg(e), 'erro'); }
+}
+
+
+/* =========================================================
+   Relatórios · Planilha de Notas (modelo da FICR): avaliações como contribuição na média, total, final e situação
+   ========================================================= */
+const SIT_PLANILHA = s => s && s[0] === 'A' ? 'Aprovado' : s && s[0] === 'R' ? 'Reprovado' : s === 'TRC' ? 'Trancado' : 'Cursando';
+const n1 = v => v == null || isNaN(v) ? '' : (Math.round(Number(v) * 10) / 10).toLocaleString('pt-BR', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+
+async function dadosPlanilha(id){
+  const D = await carregarDiario(id);
+  if (!D) return null;
+  const {CICLOS, extraCiclos, extraPeso} = D;
+  const pesosC = (iesAtual.pesos_ciclos || []).length === CICLOS.length ? iesAtual.pesos_ciclos.map(Number) : null;
+  const pesoC = c => pesosC ? pesosC[c - 1] : 1, pesoX = Number(iesAtual.extra_peso || 0);
+  const somaPesos = CICLOS.reduce((s, c) => s + pesoC(c) + (extraPeso && extraCiclos.includes(c) ? pesoX : 0), 0);
+  const contrib = iesAtual.forma_media !== 'SOMA' && somaPesos > 0;   // avaliação = nota × peso (a soma dá a média)
+  const comps = [];
+  CICLOS.forEach(c => { comps.push({tipo: 'c', c, fator: contrib ? pesoC(c) / somaPesos : 1});
+    if (extraPeso && extraCiclos.includes(c)) comps.push({tipo: 'x', c, fator: contrib ? pesoX / somaPesos : 1}); });
+  const linhas = D.alunos.map(a => {
+    const vals = comps.map(k => { const n = a.notas[k.c - 1]; const v = k.tipo === 'c' ? n.total : n.extra; return v == null ? null : v * k.fator; });
+    const tem = vals.some(v => v != null);
+    const m = a.m, mediaF = m.media_final ?? m.media;
+    return {a, vals, total: tem ? vals.reduce((s, v) => s + (v || 0), 0) : null, final: m.nota_final, mediaF, sit: SIT_PLANILHA(m.situacao)};
+  });
+  // curso e currículo: a grade mais recente que contém a disciplina
+  const grades = await q(sb.from('ac_disciplina_grade').select('ac_grade(id_grade,data,ac_curso!inner(id_curso,descricao,instituicao_id_instituicao))')
+    .eq('disciplina_cd_disciplina', D.o.ac_disciplina.cd_disciplina).eq('ac_grade.ac_curso.instituicao_id_instituicao', IES()));
+  const g = grades.map(x => x.ac_grade).filter(Boolean).sort((a, b) => String(b.data).localeCompare(String(a.data)))[0];
+  const curso = g ? `${g.ac_curso.id_curso} - ${g.ac_curso.descricao}` : '';
+  const curriculo = g && g.data ? `${g.data.slice(0, 4)}/${Number(g.data.slice(5, 7)) <= 6 ? 1 : 2} - ${g.ac_curso.descricao}` : '';
+  const totalAula = D.aulasProg || Number(D.o.ac_disciplina.ch) || 0;
+  return {D, comps, linhas, curso, cursoNome: g ? g.ac_curso.descricao : '', curriculo, totalAula};
+}
+
+function tabelaPlanilha(P, ini = 0, fim = P.linhas.length){
+  const NAV = 10;
+  return `<table class="planilha"><thead>
+    <tr><th rowspan="2" class="n">Nº</th><th rowspan="2" class="ra">RA</th><th rowspan="2" class="al">Aluno</th><th rowspan="2" class="t">Total<br>Aula</th><th rowspan="2" class="t">Total<br>Faltas</th>
+      <th colspan="${NAV}">Avaliações</th><th rowspan="2" class="t">Total<br>Simples</th><th rowspan="2" class="t">Prova<br>Final</th><th rowspan="2" class="t">Média<br>Final</th><th rowspan="2" class="sit">Situação</th></tr>
+    <tr>${Array.from({length: NAV}, (_, k) => `<th class="av">${k + 1}</th>`).join('')}</tr></thead>
+    <tbody>${P.linhas.slice(ini, fim).map((l, i) => `<tr><td class="n">${ini + i + 1}</td><td class="ra">${esc(l.a.m.aluno_matricula)}</td><td class="al">${esc(l.a.m.ac_aluno.nome.toUpperCase())}</td>
+      <td class="t">${P.totalAula}</td><td class="t">${l.a.faltas}</td>
+      ${Array.from({length: NAV}, (_, k) => `<td class="av">${k < l.vals.length ? n1(l.vals[k]) : ''}</td>`).join('')}
+      <td class="t">${n1(l.total)}</td><td class="t">${l.total == null ? '' : n1(l.final ?? 0)}</td><td class="t">${l.total == null ? '' : n1(l.mediaF ?? l.total)}</td><td class="sit">${l.sit}</td></tr>`).join('')}</tbody></table>`;
+}
+
+function cabecalhoPlanilha(P){
+  const {o} = P.D;
+  return `<div class="pl-topo"><div class="pl-logo"><b>${esc(iesAtual.sigla || '')}</b><small>${esc(iesAtual.nome)}</small></div><h1>PLANILHA DE NOTAS</h1></div>
+    <table class="pl-id"><tr><td class="r">CURSO:</td><td class="v">${esc(P.curso)}</td><td class="r">CURRÍCULO:</td><td class="v">${esc(P.curriculo)}</td>
+      <td class="c"><small>TURMA</small><u>${esc(o.ac_turma.cd_turma)}</u></td><td class="c"><small>P. LETIVO</small>${esc(o.ac_turma.semestre)}</td><td class="c"><small>TURNO</small>${esc((TURNOS[o.ac_turma.turno] || '').toUpperCase())}</td></tr>
+      <tr><td class="r">DISCIPLINA:</td><td class="v">${esc(o.ac_disciplina.cd_disciplina)} - ${esc(o.ac_disciplina.descricao)}</td><td class="r">PROFESSOR:</td><td class="v" colspan="4">${esc((o.ac_docente ? o.ac_docente.nome : '').toUpperCase())}</td></tr></table>`;
+}
+
+async function vPlanilha(id){
+  if (exigeIES()) return;
+  const ofertas = (await q(sb.from('ac_turma_disciplina')
+    .select('id_turmadisciplina,ac_docente(nome),ac_turma!inner(cd_turma,descricao,semestre,turno,instituicao_id_instituicao),ac_disciplina(cd_disciplina,descricao)')
+    .eq('ac_turma.instituicao_id_instituicao', IES())))
+    .sort((a,b) => b.ac_turma.semestre.localeCompare(a.ac_turma.semestre) || porNome(a.ac_turma.descricao,b.ac_turma.descricao) || porNome(a.ac_disciplina.descricao,b.ac_disciplina.descricao));
+  const grupos = new Map();
+  ofertas.forEach(o => { const k = `${o.ac_turma.semestre} · ${o.ac_turma.descricao}`; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(o); });
+  const atual = ofertas.find(o => String(o.id_turmadisciplina) === String(id));
+  const seletor = `<div class="card"><div class="barra">
+      <label for="sel-oferta" style="font-weight:600;font-size:13.5px">Oferta</label>
+      <select id="sel-oferta" style="flex:1;min-width:260px"><option value="">${ofertas.length ? 'Escolha a turma e a disciplina…' : 'Nenhuma oferta cadastrada'}</option>
+      ${[...grupos].map(([k, os]) => `<optgroup label="${esc(k)}">${os.map(o =>
+        `<option value="${o.id_turmadisciplina}" ${atual === o ? 'selected' : ''}>${esc(o.ac_disciplina.descricao)}${o.ac_docente ? ' · ' + esc(o.ac_docente.nome) : ''}</option>`).join('')}</optgroup>`).join('')}
+      </select></div></div>`;
+  const cab = `<div class="cab"><div><h2>Planilha de Notas</h2><p>Relatório de notas da disciplina ofertada, no modelo da planilha oficial</p></div>${atual ? '<div class="cab-acoes"><button class="btn" data-a="pdf">Gerar PDF</button></div>' : ''}</div>`;
+  const ligar = () => { $('#sel-oferta').onchange = e => location.hash = e.target.value ? '#planilha/' + e.target.value : '#planilha'; };
+  if (!atual) { C().innerHTML = cab + seletor; ligar(); return; }
+  const P = await dadosPlanilha(id);
+  const legenda = P.comps.map((k, i) => `${i + 1} = ${k.tipo === 'c' ? k.c + 'º ciclo' : esc(iesAtual.extra_nome || 'Extra') + ' (' + k.c + 'º ciclo)'}${k.fator !== 1 ? ' × ' + (Math.round(k.fator * 1000) / 1000).toLocaleString('pt-BR') : ''}`).join(' · ');
+  C().innerHTML = cab + seletor + `<div class="card"><div class="card-corpo planilha-tela">${cabecalhoPlanilha(P)}
+      ${P.linhas.length ? `<div class="rolagem">${tabelaPlanilha(P)}</div>` : '<p>Nenhum aluno matriculado.</p>'}
+      <p class="pl-legenda">Avaliações: ${legenda}. Total Aula: ${P.D.aulasProg ? 'aulas programadas no plano' : 'carga horária (ainda não há plano de aulas)'}.</p></div></div>`;
+  if (!document.getElementById('css-planilha')) { const st = document.createElement('style'); st.id = 'css-planilha';
+    st.textContent = CSS_PLANILHA.replace(/(^|\})\s*([^{}]+)\{/g, (m, a, sel) => a + ' ' + sel.split(',').map(x => '.planilha-tela ' + x.trim()).join(', ') + ' {'); document.head.appendChild(st); }
+  ligar();
+  bind(C(), {pdf: () => gerarPlanilhaPdf(P)});
+}
+
+async function gerarPlanilhaPdf(P){
+  const janela = window.open('', '_blank');
+  if (!janela) return toast('O navegador bloqueou a nova janela. Permita pop-ups para este site e tente de novo.', 'erro');
+  const progresso = t => { try { janela.document.body.innerHTML = `<p style="font:16px system-ui,sans-serif;padding:24px;color:#1f3b5c">${t}</p>`; } catch (e) {} };
+  janela.document.write('<title>Gerando planilha…</title><body></body>'); progresso('Gerando a planilha de notas…');
+  try {
+    const POR_PAG = 29, total = Math.max(1, Math.ceil(P.linhas.length / POR_PAG));
+    const agora = new Date();
+    const quando = agora.toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}) + ' ' + agora.toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'});
+    const usuario = (($('#usuario-email') || {}).textContent || '').split('@')[0];
+    let paginas = '';
+    for (let p = 0; p < total; p++) paginas += `<section class="pag paisagem"><div class="num-pag">${p + 1}/${total}</div>${cabecalhoPlanilha(P)}
+      ${tabelaPlanilha(P, p * POR_PAG, (p + 1) * POR_PAG)}<div class="rod"><span>${esc(usuario)}</span><span>${esc(quando)}</span><span></span></div></section>`;
+    const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Planilha de Notas</title><style>
+      @page { size: A4 landscape; margin: 0; } html, body { margin: 0; padding: 0; }
+      body { font: 8pt/1.2 Arial, Helvetica, sans-serif; color: #000; }
+      .pag { position: relative; overflow: hidden; box-sizing: border-box; background: #fff; width: 297mm; height: 210mm; padding: 9mm 10mm 12mm; }
+      .num-pag { position: absolute; right: 10mm; bottom: 5mm; font-size: 8pt; }
+      .rod { position: absolute; left: 10mm; right: 10mm; bottom: 5mm; display: flex; justify-content: space-between; font-size: 8pt; }
+      ${CSS_PLANILHA}
+      @media screen { body { background: #888; padding: 12px 0; } .pag { margin: 0 auto 12px; } }
+    </style></head><body>${paginas}<script>window.pronto = new Promise(ok => window.addEventListener('load', async () => { try { await document.fonts.ready; } catch (e) {} ok(); }));<\/script></body></html>`;
+    const {o} = P.D;
+    const nome = `Planilha de Notas - ${o.ac_disciplina.descricao} - ${o.ac_turma.cd_turma} - ${o.ac_turma.semestre}`.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim() + '.pdf';
+    const url = await htmlParaPdf(html, (k, n) => progresso(`Gerando a planilha… página ${k} de ${n}`));
+    janela.document.open();
+    janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>${esc(nome)}</title>
+      <style>html,body{margin:0;height:100%;font-family:system-ui,sans-serif}.barra{display:flex;gap:14px;align-items:center;padding:10px 16px;background:#1f3b5c;color:#fff;font-size:14px}
+      .barra a{background:#fff;color:#1f3b5c;padding:7px 14px;border-radius:6px;text-decoration:none;font-weight:600}iframe{border:0;width:100%;height:calc(100% - 50px)}</style></head>
+      <body><div class="barra"><a href="${url}" download="${esc(nome)}">Baixar PDF</a><span>Imprima em <b>Tamanho real</b> (100%), paisagem.</span></div>
+      <iframe src="${url}" title="${esc(nome)}"></iframe></body></html>`);
+    janela.document.close();
+  } catch (e) { janela.close(); toast(erroMsg(e), 'erro'); }
+}
+
+// estilos do relatório, usados no PDF e (dentro de .planilha-tela) na tela
+const CSS_PLANILHA = `
+  .pl-topo { display: flex; align-items: flex-end; gap: 12mm; border-bottom: 1px solid #000; padding-bottom: 2mm; }
+  .pl-logo { width: 60mm; } .pl-logo b { display: inline-block; background: #555; color: #fff; font: 700 15pt Arial, sans-serif; padding: 1mm 4mm; letter-spacing: 1px; }
+  .pl-logo small { display: block; font-size: 6.5pt; font-weight: 700; margin-top: .6mm; }
+  .pl-topo h1 { flex: 1; text-align: center; font-size: 14pt; margin: 0 60mm 1mm 0; letter-spacing: .5px; }
+  table.pl-id { width: 100%; border-collapse: collapse; margin: 1.5mm 0 2mm; font-size: 7.5pt; }
+  table.pl-id td { padding: .6mm 1mm; vertical-align: top; } table.pl-id td.r { font-weight: 700; white-space: nowrap; width: 1%; } table.pl-id td.v { width: 38%; }
+  table.pl-id td.c { text-align: center; white-space: nowrap; width: 1%; padding: 0 3mm; } table.pl-id td.c small { display: block; font-weight: 700; font-size: 7pt; }
+  table.planilha { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 7.3pt; }
+  table.planilha th, table.planilha td { border: .5px solid #333; padding: 0 1mm; height: 4.5mm; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  table.planilha th { font-weight: 700; line-height: 1.05; white-space: normal; text-overflow: clip; height: 4mm; padding: .5mm .5mm; }
+  table.planilha .n { width: 7mm; } table.planilha .ra { width: 17mm; } table.planilha .al { width: 70mm; text-align: left; }
+  table.planilha .t { width: 10mm; } table.planilha .av { width: 8mm; } table.planilha .sit { width: 20mm; }
+  table.planilha td.sit { color: #555; }`;
+
+
+/* =========================================================
+   Relatórios · Total de Faltas e Notas [Dados Consolidados]: TF, NF e RF por aluno
+   ========================================================= */
+async function vConsolidado(id){
+  if (exigeIES()) return;
+  const ofertas = (await q(sb.from('ac_turma_disciplina')
+    .select('id_turmadisciplina,ac_docente(nome),ac_turma!inner(cd_turma,descricao,semestre,turno,instituicao_id_instituicao),ac_disciplina(cd_disciplina,descricao)')
+    .eq('ac_turma.instituicao_id_instituicao', IES())))
+    .sort((a,b) => b.ac_turma.semestre.localeCompare(a.ac_turma.semestre) || porNome(a.ac_turma.descricao,b.ac_turma.descricao) || porNome(a.ac_disciplina.descricao,b.ac_disciplina.descricao));
+  const grupos = new Map();
+  ofertas.forEach(o => { const k = `${o.ac_turma.semestre} · ${o.ac_turma.descricao}`; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(o); });
+  const atual = ofertas.find(o => String(o.id_turmadisciplina) === String(id));
+  const seletor = `<div class="card"><div class="barra">
+      <label for="sel-oferta" style="font-weight:600;font-size:13.5px">Oferta</label>
+      <select id="sel-oferta" style="flex:1;min-width:260px"><option value="">${ofertas.length ? 'Escolha a turma e a disciplina…' : 'Nenhuma oferta cadastrada'}</option>
+      ${[...grupos].map(([k, os]) => `<optgroup label="${esc(k)}">${os.map(o =>
+        `<option value="${o.id_turmadisciplina}" ${atual === o ? 'selected' : ''}>${esc(o.ac_disciplina.descricao)}${o.ac_docente ? ' · ' + esc(o.ac_docente.nome) : ''}</option>`).join('')}</optgroup>`).join('')}
+      </select></div></div>`;
+  const cab = `<div class="cab"><div><h2>Total de Faltas e Notas</h2><p>Dados consolidados da disciplina ofertada: total de faltas, nota final e resultado final de cada aluno</p></div>${atual ? '<div class="cab-acoes"><button class="btn" data-a="pdf">Gerar PDF</button></div>' : ''}</div>`;
+  const ligar = () => { $('#sel-oferta').onchange = e => location.hash = e.target.value ? '#consolidado/' + e.target.value : '#consolidado'; };
+  if (!atual) { C().innerHTML = cab + seletor; ligar(); return; }
+  const P = await dadosPlanilha(id);
+  if (!document.getElementById('css-consolidado')) { const st = document.createElement('style'); st.id = 'css-consolidado';
+    st.textContent = CSS_CONSOLIDADO.replace(/(^|\})\s*([^{}]+)\{/g, (m, a, sel) => a + ' ' + sel.split(',').map(x => '.consolidado-tela ' + x.trim()).join(', ') + ' {'); document.head.appendChild(st); }
+  C().innerHTML = cab + seletor + `<div class="card"><div class="card-corpo consolidado-tela">${cabecalhoConsolidado(P)}
+      ${P.linhas.length ? tabelaConsolidado(P) : '<p>Nenhum aluno matriculado.</p>'}${fechoConsolidado(P)}</div></div>`;
+  ligar();
+  bind(C(), {pdf: () => gerarConsolidadoPdf(P)});
+}
+
+function cabecalhoConsolidado(P){
+  const {o} = P.D;
+  return `<div class="co-topo"><div class="co-logo"><b>${esc(iesAtual.sigla || '')}</b><small>${esc(iesAtual.nome)}</small></div>
+      <div class="co-ies">${esc(iesAtual.nome.toUpperCase())}${iesAtual.sigla ? ' - ' + esc(iesAtual.sigla.toUpperCase()) : ''}</div></div>
+    <div class="co-titulo">TOTAL DE FALTAS E NOTAS [DADOS CONSOLIDADOS]</div>
+    <table class="co-id"><tr><td class="r">CURSO:</td><td colspan="3">${esc(P.cursoNome)}</td><td class="r dir">PERÍODO LETIVO:</td><td>${esc(o.ac_turma.semestre)}</td></tr>
+      <tr><td class="r">TURMA:</td><td>${esc(o.ac_turma.cd_turma)}</td><td class="r">DISCIPLINA:</td><td colspan="3">${esc(o.ac_disciplina.cd_disciplina)} - ${esc(o.ac_disciplina.descricao)}</td></tr>
+      <tr><td class="r">PROFESSOR:</td><td colspan="5">${esc((o.ac_docente ? o.ac_docente.nome : '').toUpperCase())}</td></tr></table>`;
+}
+
+function tabelaConsolidado(P, ini = 0, fim = P.linhas.length){
+  const nf = l => l.total == null || l.sit === 'Cursando' ? '' : (Math.round(Number(l.mediaF ?? l.total) * 100) / 100).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  return `<table class="consolidado"><colgroup><col style="width:9mm"><col style="width:20mm"><col><col style="width:12mm"><col style="width:13mm"><col style="width:27mm"></colgroup><thead><tr><th colspan="3" class="vazio"></th><th colspan="3" class="res">Resultado</th></tr>
+      <tr><th class="n">Nº</th><th class="mat">Matrícula</th><th class="nome">Nome</th><th class="tf">TF</th><th class="nf">NF</th><th class="rf">RF</th></tr></thead>
+    <tbody>${P.linhas.slice(ini, fim).map((l, i) => `<tr><td class="n">${ini + i + 1}</td><td class="mat">${esc(l.a.m.aluno_matricula)}</td><td class="nome">${esc(l.a.m.ac_aluno.nome.toUpperCase())}</td>
+      <td class="tf">${l.a.faltas}</td><td class="nf">${nf(l)}</td><td class="rf">${l.sit}</td></tr>`).join('')}</tbody></table>`;
+}
+
+const fechoConsolidado = P => `<div class="co-assin"><div><span></span>${esc((P.D.o.ac_docente ? P.D.o.ac_docente.nome : 'Professor(a)').toUpperCase())}</div><div><span></span>DIREÇÃO/COORDENAÇÃO</div></div>
+  <p class="co-legenda">Legenda: TF = Total de Faltas, NF = Nota Final, RF = Resultado Final.</p>`;
+
+async function gerarConsolidadoPdf(P){
+  const janela = window.open('', '_blank');
+  if (!janela) return toast('O navegador bloqueou a nova janela. Permita pop-ups para este site e tente de novo.', 'erro');
+  const progresso = t => { try { janela.document.body.innerHTML = `<p style="font:16px system-ui,sans-serif;padding:24px;color:#1f3b5c">${t}</p>`; } catch (e) {} };
+  janela.document.write('<title>Gerando relatório…</title><body></body>'); progresso('Gerando o relatório…');
+  try {
+    const POR_PAG = 33, total = Math.max(1, Math.ceil(P.linhas.length / POR_PAG));
+    const quando = new Date().toLocaleDateString('pt-BR', {day: 'numeric', month: 'long', year: 'numeric'});
+    const usuario = (($('#usuario-email') || {}).textContent || '').split('@')[0];
+    let paginas = '';
+    for (let p = 0; p < total; p++) paginas += `<section class="pag"><div class="faixa"></div>${cabecalhoConsolidado(P)}${tabelaConsolidado(P, p * POR_PAG, (p + 1) * POR_PAG)}${fechoConsolidado(P)}
+      <div class="rod"><span>${esc(usuario)}</span><span>${esc(quando)}</span><b>${p + 1}/${total}</b></div></section>`;
+    const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Total de Faltas e Notas</title><style>
+      @page { size: A4; margin: 0; } html, body { margin: 0; padding: 0; }
+      body { font: 8.5pt/1.2 Arial, Helvetica, sans-serif; color: #000; }
+      .pag { position: relative; overflow: hidden; box-sizing: border-box; background: #fff; width: 210mm; height: 297mm; padding: 10mm 10mm 18mm 14mm; }
+      .faixa { position: absolute; left: 0; top: 10mm; width: 4mm; height: 30mm; background: #444; }
+      .rod { position: absolute; left: 10mm; right: 10mm; bottom: 8mm; display: flex; justify-content: space-between; align-items: center; font-size: 8.5pt; border-top: 1.2px solid #000; padding-top: 1.5mm; }
+      .rod b { background: #555; color: #fff; padding: 1mm 8mm; font-size: 10pt; }
+      .co-assin { margin-top: 11mm; }
+      ${CSS_CONSOLIDADO}
+      @media screen { body { background: #888; padding: 12px 0; } .pag { margin: 0 auto 12px; } }
+    </style></head><body>${paginas}<script>window.pronto = new Promise(ok => window.addEventListener('load', async () => { try { await document.fonts.ready; } catch (e) {} ok(); }));<\/script></body></html>`;
+    const {o} = P.D;
+    const nome = `Total de Faltas e Notas - ${o.ac_disciplina.descricao} - ${o.ac_turma.cd_turma} - ${o.ac_turma.semestre}`.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim() + '.pdf';
+    const url = await htmlParaPdf(html, (k, n) => progresso(`Gerando o relatório… página ${k} de ${n}`));
+    janela.document.open();
+    janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>${esc(nome)}</title>
+      <style>html,body{margin:0;height:100%;font-family:system-ui,sans-serif}.barra{display:flex;gap:14px;align-items:center;padding:10px 16px;background:#1f3b5c;color:#fff;font-size:14px}
+      .barra a{background:#fff;color:#1f3b5c;padding:7px 14px;border-radius:6px;text-decoration:none;font-weight:600}iframe{border:0;width:100%;height:calc(100% - 50px)}</style></head>
+      <body><div class="barra"><a href="${url}" download="${esc(nome)}">Baixar PDF</a><span>Imprima em <b>Tamanho real</b> (100%).</span></div>
+      <iframe src="${url}" title="${esc(nome)}"></iframe></body></html>`);
+    janela.document.close();
+  } catch (e) { janela.close(); toast(erroMsg(e), 'erro'); }
+}
+
+const CSS_CONSOLIDADO = `
+  .co-topo { display: flex; align-items: center; justify-content: space-between; gap: 8mm; padding-bottom: 3mm; border-bottom: 1.2px solid #000; }
+  .co-logo b { display: inline-block; background: #555; color: #fff; font: 700 20pt Arial, sans-serif; padding: 1.5mm 6mm; letter-spacing: 1px; }
+  .co-logo small { display: block; font-size: 7pt; font-weight: 700; margin-top: .8mm; }
+  .co-ies { font-weight: 700; font-size: 10.5pt; text-align: right; }
+  .co-titulo { background: #d6d6d6; text-align: center; font-weight: 700; font-size: 12.5pt; padding: 2.5mm; margin: 2.5mm 0 2.5mm; letter-spacing: .3px; }
+  table.co-id { width: 88%; margin: 0 auto 4mm; border-collapse: collapse; font-size: 9pt; }
+  table.co-id td { padding: 1mm 1.5mm; border-bottom: .5px solid #999; } table.co-id td.r { font-weight: 700; white-space: nowrap; width: 1%; } table.co-id td.dir { text-align: right; }
+  table.consolidado { width: 100%; border-collapse: separate; border-spacing: .6mm; table-layout: fixed; font-size: 8pt; }
+  table.consolidado th { background: #c9c9c9; font-weight: 700; font-size: 9pt; padding: .8mm 1.5mm; text-align: left; }
+  table.consolidado th.n, table.consolidado th.mat, table.consolidado th.tf, table.consolidado th.nf, table.consolidado th.rf { text-align: center; }
+  table.consolidado th.vazio { background: transparent; } table.consolidado th.res { text-align: center; }
+  table.consolidado td { background: #e4e4e4; padding: 0 1.5mm; height: 4mm; line-height: 4mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  table.consolidado .n { width: 9mm; text-align: center; } table.consolidado .mat { width: 19mm; text-align: center; }
+  table.consolidado .tf { width: 11mm; text-align: center; } table.consolidado .nf { width: 11mm; text-align: center; } table.consolidado .rf { width: 25mm; text-align: center; }
+  .co-assin { display: flex; justify-content: center; gap: 10mm; margin-top: 12mm; } .co-assin div { width: 62mm; text-align: center; font-size: 7.5pt; color: #333; }
+  .co-assin span { display: block; border-top: .8px solid #000; margin-bottom: 1mm; }
+  .co-legenda { text-align: center; font-size: 7.5pt; margin-top: 5mm; }`;
+
+
+/* =========================================================
+   Relatórios · Conteúdo Ministrado (mesmo cabeçalho dos dados consolidados): aula, data, horário e conteúdo
+   ========================================================= */
+async function vConteudo(id){
+  if (exigeIES()) return;
+  const ofertas = (await q(sb.from('ac_turma_disciplina')
+    .select('id_turmadisciplina,ac_docente(nome),ac_turma!inner(cd_turma,descricao,semestre,turno,instituicao_id_instituicao),ac_disciplina(cd_disciplina,descricao)')
+    .eq('ac_turma.instituicao_id_instituicao', IES())))
+    .sort((a,b) => b.ac_turma.semestre.localeCompare(a.ac_turma.semestre) || porNome(a.ac_turma.descricao,b.ac_turma.descricao) || porNome(a.ac_disciplina.descricao,b.ac_disciplina.descricao));
+  const grupos = new Map();
+  ofertas.forEach(o => { const k = `${o.ac_turma.semestre} · ${o.ac_turma.descricao}`; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(o); });
+  const atual = ofertas.find(o => String(o.id_turmadisciplina) === String(id));
+  const seletor = `<div class="card"><div class="barra">
+      <label for="sel-oferta" style="font-weight:600;font-size:13.5px">Oferta</label>
+      <select id="sel-oferta" style="flex:1;min-width:260px"><option value="">${ofertas.length ? 'Escolha a turma e a disciplina…' : 'Nenhuma oferta cadastrada'}</option>
+      ${[...grupos].map(([k, os]) => `<optgroup label="${esc(k)}">${os.map(o =>
+        `<option value="${o.id_turmadisciplina}" ${atual === o ? 'selected' : ''}>${esc(o.ac_disciplina.descricao)}${o.ac_docente ? ' · ' + esc(o.ac_docente.nome) : ''}</option>`).join('')}</optgroup>`).join('')}
+      </select>${atual ? `<label class="chk" style="font-size:13px;white-space:nowrap"><input type="checkbox" id="usa-prev" ${localStorage.getItem('ac_cont_prev') === '0' ? '' : 'checked'}> Usar o previsto quando o realizado estiver vazio</label>` : ''}</div></div>`;
+  const cab = `<div class="cab"><div><h2>Conteúdo Ministrado</h2><p>Aulas da disciplina ofertada com data, horário e conteúdo ministrado</p></div>${atual ? '<div class="cab-acoes"><button class="btn" data-a="pdf">Gerar PDF</button></div>' : ''}</div>`;
+  const ligar = () => { $('#sel-oferta').onchange = e => location.hash = e.target.value ? '#conteudo/' + e.target.value : '#conteudo'; };
+  if (!atual) { C().innerHTML = cab + seletor; ligar(); return; }
+  const P = await dadosPlanilha(id);
+  if (!document.getElementById('css-consolidado')) { const st = document.createElement('style'); st.id = 'css-consolidado';
+    st.textContent = CSS_CONSOLIDADO.replace(/(^|\})\s*([^{}]+)\{/g, (m, a, sel) => a + ' ' + sel.split(',').map(x => '.consolidado-tela ' + x.trim()).join(', ') + ' {'); document.head.appendChild(st); }
+  const montar = () => {
+    P.aulas = aulasConteudo(P, $('#usa-prev').checked);
+    $('#rel-cont').innerHTML = cabecalhoConsolidado(P) + (P.aulas.length ? tabelaConteudo(P) : '<p>Ainda não há aulas no plano desta oferta.</p>') + fechoConteudo(P);
+  };
+  C().innerHTML = cab + seletor + `<div class="card"><div class="card-corpo consolidado-tela" id="rel-cont"></div></div>`;
+  ligar(); montar();
+  $('#usa-prev').onchange = e => { localStorage.setItem('ac_cont_prev', e.target.checked ? '1' : '0'); montar(); };
+  bind(C(), {pdf: () => gerarConteudoPdf(P)});
+}
+
+function aulasConteudo(P, usaPrevisto){
+  return P.D.colunas.map((x, i) => {
+    const real = (x.c.assunto_realizado || '').trim(), prev = (x.c.assunto_previsto || '').trim();
+    const h = [horaCurta(x.c.horario_inicio), horaCurta(x.c.horario_fim)].filter(Boolean).join(' - ');
+    return {n: i + 1, data: dataBR(x.dia.data), h, txt: real || (usaPrevisto ? prev : '')};
+  });
+}
+
+const tabelaConteudo = (P, ini = 0, fim = P.aulas.length) => `<table class="consolidado conteudo"><colgroup><col style="width:12mm"><col style="width:22mm"><col style="width:24mm"><col></colgroup>
+  <thead><tr><th class="n">Aula</th><th class="n">Data</th><th class="n">Horário</th><th>Conteúdo Ministrado</th></tr></thead>
+  <tbody>${P.aulas.slice(ini, fim).map(a => `<tr><td class="n">${a.n}</td><td class="n">${a.data}</td><td class="n">${esc(a.h)}</td><td>${esc(a.txt)}</td></tr>`).join('')}</tbody></table>`;
+
+const fechoConteudo = P => `<div class="co-assin"><div><span></span>${esc((P.D.o.ac_docente ? P.D.o.ac_docente.nome : 'Professor(a)').toUpperCase())}</div><div><span></span>DIREÇÃO/COORDENAÇÃO</div></div>`;
+
+async function gerarConteudoPdf(P){
+  const janela = window.open('', '_blank');
+  if (!janela) return toast('O navegador bloqueou a nova janela. Permita pop-ups para este site e tente de novo.', 'erro');
+  const progresso = t => { try { janela.document.body.innerHTML = `<p style="font:16px system-ui,sans-serif;padding:24px;color:#1f3b5c">${t}</p>`; } catch (e) {} };
+  janela.document.write('<title>Gerando relatório…</title><body></body>'); progresso('Gerando o relatório…');
+  try {
+    const POR_PAG = 35, total = Math.max(1, Math.ceil(P.aulas.length / POR_PAG));
+    const quando = new Date().toLocaleDateString('pt-BR', {day: 'numeric', month: 'long', year: 'numeric'});
+    const usuario = (($('#usuario-email') || {}).textContent || '').split('@')[0];
+    let paginas = '';
+    for (let p = 0; p < total; p++) paginas += `<section class="pag"><div class="faixa"></div>${cabecalhoConsolidado(P)}${P.aulas.length ? tabelaConteudo(P, p * POR_PAG, (p + 1) * POR_PAG) : '<p>Ainda não há aulas no plano desta oferta.</p>'}${fechoConteudo(P)}
+      <div class="rod"><span>${esc(usuario)}</span><span>${esc(quando)}</span><b>${p + 1}/${total}</b></div></section>`;
+    const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Conteúdo Ministrado</title><style>
+      @page { size: A4; margin: 0; } html, body { margin: 0; padding: 0; }
+      body { font: 8.5pt/1.2 Arial, Helvetica, sans-serif; color: #000; }
+      .pag { position: relative; overflow: hidden; box-sizing: border-box; background: #fff; width: 210mm; height: 297mm; padding: 10mm 10mm 18mm 14mm; }
+      .faixa { position: absolute; left: 0; top: 10mm; width: 4mm; height: 30mm; background: #444; }
+      .rod { position: absolute; left: 10mm; right: 10mm; bottom: 8mm; display: flex; justify-content: space-between; align-items: center; font-size: 8.5pt; border-top: 1.2px solid #000; padding-top: 1.5mm; }
+      .rod b { background: #555; color: #fff; padding: 1mm 8mm; font-size: 10pt; }
+      ${CSS_CONSOLIDADO}
+      .co-assin { margin-top: 11mm; }
+      @media screen { body { background: #888; padding: 12px 0; } .pag { margin: 0 auto 12px; } }
+    </style></head><body>${paginas}<script>window.pronto = new Promise(ok => window.addEventListener('load', async () => { try { await document.fonts.ready; } catch (e) {} ok(); }));<\/script></body></html>`;
+    const {o} = P.D;
+    const nome = `Conteudo Ministrado - ${o.ac_disciplina.descricao} - ${o.ac_turma.cd_turma} - ${o.ac_turma.semestre}`.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim() + '.pdf';
+    const url = await htmlParaPdf(html, (k, n) => progresso(`Gerando o relatório… página ${k} de ${n}`));
+    janela.document.open();
+    janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>${esc(nome)}</title>
+      <style>html,body{margin:0;height:100%;font-family:system-ui,sans-serif}.barra{display:flex;gap:14px;align-items:center;padding:10px 16px;background:#1f3b5c;color:#fff;font-size:14px}
+      .barra a{background:#fff;color:#1f3b5c;padding:7px 14px;border-radius:6px;text-decoration:none;font-weight:600}iframe{border:0;width:100%;height:calc(100% - 50px)}</style></head>
+      <body><div class="barra"><a href="${url}" download="${esc(nome)}">Baixar PDF</a><span>Imprima em <b>Tamanho real</b> (100%).</span></div>
+      <iframe src="${url}" title="${esc(nome)}"></iframe></body></html>`);
+    janela.document.close();
+  } catch (e) { janela.close(); toast(erroMsg(e), 'erro'); }
+}
+
 /* =========================================================
    Manual do sistema (tecla F1)
    ========================================================= */
@@ -3643,7 +4293,7 @@ const MANUAL = [
       <li><b>Grades curriculares</b>: monte a grade do curso com as disciplinas de cada período.</li>
       <li><b>Turmas e ofertas</b>: crie a turma do semestre e oferte as disciplinas (professor, dia da semana e data de início).</li>
       <li><b>Alunos</b> e <b>Matrículas</b>.</li>
-      <li><b>Plano de aula</b> → <b>Frequência</b> → <b>Banco de questões</b> e <b>Avaliações</b> → <b>Correção</b> → <b>Notas</b>.</li>
+      <li><b>Plano de aula</b> → <b>Frequência</b> → <b>Banco de questões</b> e <b>Avaliações</b> → <b>Correção</b> → <b>Notas</b> → <b>Diário de Classe</b>.</li>
     </ol>
     <h4>Barra lateral</h4>
     <ul><li><b>Barra de estatísticas</b>: mostra ou esconde, no Início, os totais da IES (cursos, disciplinas, grades, professores, turmas, ofertas, alunos, matrículas, avaliações e questões) . Clique num quadro para ir à tela correspondente.</li>
@@ -3738,6 +4388,25 @@ const MANUAL = [
       <tr><td><b>ANF</b></td><td>Aprovado na final</td></tr><tr><td><b>RNF</b></td><td>Reprovado na final</td></tr>
       <tr><td><b>RPF</b></td><td>Reprovado por falta (vale antes das notas)</td></tr><tr><td><b>TRC</b></td><td>Trancado (escolhida à mão)</td></tr></table>
     <p>Na lista de situação, <b>(calculada)</b> indica a do sistema e <b>(fixada)</b> a escolhida por você. Os filtros e exportações usam apenas o código.</p>`},
+  {id: 'diario', titulo: 'Diário de Classe', rotas: ['diario'], html: `
+    <p>Em <b>Relatórios → Diário de Classe</b>, escolha a oferta para ver, numa só tela, o registro completo da disciplina:</p>
+    <ul><li><b>Identificação</b>: instituição, turma, período letivo, disciplina, carga horária, professor, dia de aula, início, aulas programadas e ministradas.</li>
+      <li><b>Registro de frequência</b>: todos os alunos e todas as aulas (· presença, <b>F</b> falta, em branco quando a chamada não foi feita), com total e % de faltas.</li>
+      <li><b>Conteúdo ministrado</b>: data, aula, horário e assunto realizado de cada aula (o previsto aparece em cinza enquanto o realizado não for registrado); dias bloqueados com o motivo.</li>
+      <li><b>Notas e resultado</b>: notas dos ciclos e do componente, média, final, média com final, faltas e situação.</li></ul>
+    <p><b>Gerar diário (PDF)</b> monta o documento em A4: identificação e conteúdo em páginas retrato, frequência em páginas paisagem (divididas em blocos de até 30 aulas e 30 alunos), notas e resultado, linhas de assinatura do professor e da coordenação, e <b>Página X de N</b> em todas as páginas. Imprima em <b>Tamanho real</b>.</p>`},
+  {id: 'planilha', titulo: 'Relatórios · Planilha de Notas', rotas: ['planilha'], html: `
+    <p>Em <b>Relatórios → Planilha de Notas</b>, escolha a oferta. O relatório segue o modelo da planilha oficial: curso, currículo, turma, período letivo, turno, disciplina e professor no cabeçalho; uma linha por aluno com RA, nome, total de aulas, total de faltas, as avaliações (colunas 1 a 10), total simples, prova final, média final e situação.</p>
+    <ul><li>Cada coluna de <b>Avaliações</b> mostra quanto aquela nota vale na média (<b>nota × peso</b>). Na FICR: 1 = 1º ciclo × 0,2; 2 = 2º ciclo × 0,3; 3 = 3º ciclo × 0,3; 4 = projeto integrador × 0,2. O <b>Total Simples</b> é a soma, ou seja, a média.</li>
+      <li><b>Total Aula</b> é o número de aulas programadas no plano (ou a carga horária, se ainda não houver plano). <b>Curso</b> e <b>Currículo</b> vêm da grade curricular mais recente que contém a disciplina.</li>
+      <li>As categorias da barra lateral (Estrutura, Semestre, Avaliações e Relatórios) abrem e fecham com um clique: <b>+</b> fechada, <b>−</b> aberta. O sistema lembra quais você deixou abertas, e a categoria da tela atual abre sozinha.</li>
+      <li><b>Gerar PDF</b> cria o relatório em A4 paisagem, 29 alunos por página, com a data de emissão e o número da página (1/3) no rodapé.</li></ul>`},
+  {id: 'consolidado', titulo: 'Relatórios · Total de Faltas e Notas', rotas: ['consolidado'], html: `
+    <p>Em <b>Relatórios → Total de Faltas e Notas</b>, escolha a oferta. O relatório traz os dados consolidados da disciplina: curso, período letivo, turma, disciplina e professor no cabeçalho e, para cada aluno, matrícula, nome, <b>TF</b> (total de faltas), <b>NF</b> (nota final: a média com a final, ou a média quando não houve final) e <b>RF</b> (resultado final: Aprovado ou Reprovado).</p>
+    <p><b>Gerar PDF</b> cria o relatório em A4 retrato, 33 alunos por página, com assinaturas do professor e da direção/coordenação, a legenda, a data e o número da página.</p>`},
+  {id: 'conteudo', titulo: 'Relatórios · Conteúdo Ministrado', rotas: ['conteudo'], html: `
+    <p>Em <b>Relatórios → Conteúdo Ministrado</b>, escolha a oferta. O relatório tem o mesmo cabeçalho do Total de Faltas e Notas e lista cada aula do plano, numerada em sequência, com data, horário (início - fim) e o conteúdo ministrado. Dias bloqueados não entram.</p>
+    <p>Com <b>Usar o previsto quando o realizado estiver vazio</b> marcado, as aulas ainda sem assunto realizado mostram o assunto previsto; desmarcado, ficam em branco. <b>Gerar PDF</b> cria o relatório em A4 retrato, 35 aulas por página, com assinaturas, data e número da página.</p>`},
   {id: 'atalhos', titulo: 'Atalhos e dúvidas frequentes', rotas: [], html: `
     <table class="man-tab"><tr><th>Tecla</th><th>Ação</th></tr>
       <tr><td><kbd>F1</kbd></td><td>Abre/fecha este manual, já na seção da tela atual</td></tr>
