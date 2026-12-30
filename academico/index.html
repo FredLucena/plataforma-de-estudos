@@ -442,15 +442,19 @@ nav .rodape-nav .preferencias button{margin:0;flex:1;font-size:12.5px;padding:6p
 .cantinho{position:fixed;top:14px;right:14px;display:flex;gap:6px;z-index:40}
 .cantinho button{background:var(--card);color:var(--titulo);border:1px solid var(--borda-input);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:13px}
 
+#bt-menu{display:none;position:absolute;top:12px;right:14px;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;border:0;cursor:pointer;
+  color:#effdff;font-weight:600;font-size:14px;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.04));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 2px 0 rgba(0,0,0,.38),0 4px 9px rgba(0,0,0,.28)}
+nav.aberto #bt-menu{box-shadow:inset 0 3px 7px rgba(0,0,0,.55),inset 0 0 12px rgba(103,232,249,.4),0 0 0 1px rgba(103,232,249,.6),0 0 10px rgba(34,211,238,.5)}
 @media (max-width:860px){
-  #app{grid-template-columns:1fr}
-  nav{position:static;height:auto;flex-direction:row;flex-wrap:wrap;gap:2px;padding:10px}
-  nav .marca,nav .grupo{display:none}
-  nav .sub-cat,nav .sub-cat[hidden]{display:contents}
-  nav .rodape-nav{margin:0 0 0 auto;border:0;padding:0;display:flex;align-items:center;gap:8px}
-  nav .rodape-nav span{display:none}
-  nav .rodape-nav button{margin:0;width:auto}
-  nav .rodape-nav .preferencias,nav .chk-nav{margin:0}
+  #app{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  nav{align-self:start}
+  /* celular: barra no topo com botão ☰ Menu; o menu completo (com as categorias) abre por cima do conteúdo */
+  nav{position:sticky;top:0;z-index:60;height:auto;max-height:100vh;max-height:100dvh;overflow-y:auto;padding:12px 14px}
+  nav .marca{padding-right:110px;margin-bottom:0}
+  nav.aberto .marca{margin-bottom:10px}
+  nav:not(.aberto) > :not(.marca):not(#bt-menu){display:none!important}
+  #bt-menu{display:flex}
   main{padding:20px 14px}
   .dois{grid-template-columns:1fr}
   th,td{padding:9px 10px}
@@ -544,6 +548,7 @@ nav a:not(.ativo):not(.ies-gerenciar):active{transform:translateY(2px);backgroun
 <div id="app" hidden>
   <nav>
     <div class="marca">Sistema Acadêmico<small>Controle acadêmico</small></div>
+    <button type="button" id="bt-menu" aria-expanded="false" aria-label="Abrir o menu">☰ Menu</button>
     <div class="ies-box"><label for="sel-ies">Instituição</label>
       <select id="sel-ies"></select>
       <a href="#instituicoes" data-r="instituicoes" class="ies-gerenciar">Gerenciar instituições</a></div>
@@ -554,6 +559,7 @@ nav a:not(.ativo):not(.ies-gerenciar):active{transform:translateY(2px);backgroun
       <a href="#disciplinas" data-r="disciplinas">Disciplinas</a>
       <a href="#grades" data-r="grades">Grades curriculares</a>
       <a href="#professores" data-r="professores">Professores</a>
+      <a href="#acessos" data-r="acessos">Acessos</a>
     </div>
     <button type="button" class="grupo grupo-combo" data-cat="semestre" aria-expanded="false" aria-controls="cat-semestre"><span>Semestre</span><span class="seta" aria-hidden="true"></span></button>
     <div class="sub-cat" id="cat-semestre" role="group" aria-label="Semestre" hidden>
@@ -3552,7 +3558,7 @@ document.addEventListener('click', e => {
    ========================================================= */
 const ROTAS = {inicio:vInicio, cursos:vCursos, disciplinas:vDisciplinas, grades:vGrades, grade:vGrade,
   turmas:vTurmas, turma:vTurma, alunos:vAlunos, matriculas:vMatriculas,
-  plano:vPlano, frequencia:vFrequencia, notas:vNotas, professores:vProfessores, diario:vDiario, planilha:vPlanilha, consolidado:vConsolidado, conteudo:vConteudo, correcao:vCorrecao, questoes:vQuestoes, instituicoes:vInstituicoes, avaliacoes:vAvaliacoes, avaliacao:vAvaliacao};
+  plano:vPlano, frequencia:vFrequencia, notas:vNotas, professores:vProfessores, diario:vDiario, planilha:vPlanilha, consolidado:vConsolidado, conteudo:vConteudo, acessos:vAcessos, correcao:vCorrecao, questoes:vQuestoes, instituicoes:vInstituicoes, avaliacoes:vAvaliacoes, avaliacao:vAvaliacao};
 // combo da categoria Relatórios na barra lateral
 // categorias da barra lateral: abrem e fecham com + / −; o estado fica guardado
 function abrirCategoria(cat, abrir){
@@ -3562,6 +3568,17 @@ function abrirCategoria(cat, abrir){
   try { const abertas = new Set(JSON.parse(localStorage.getItem('ac_menu') || '[]')); v ? abertas.add(cat) : abertas.delete(cat); localStorage.setItem('ac_menu', JSON.stringify([...abertas])); } catch (e) {}
 }
 document.addEventListener('click', e => { const b = e.target.closest('nav [data-cat]'); if (b) abrirCategoria(b.dataset.cat); });
+// celular: ☰ Menu abre e fecha o menu; escolher uma opção fecha o menu
+function menuCelular(abrir){
+  const nav = document.querySelector('nav'), b = $('#bt-menu'); if (!nav || !b) return;
+  const v = abrir ?? !nav.classList.contains('aberto');
+  nav.classList.toggle('aberto', v); b.setAttribute('aria-expanded', String(v));
+  b.textContent = v ? '✕ Fechar' : '☰ Menu'; b.setAttribute('aria-label', v ? 'Fechar o menu' : 'Abrir o menu');
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('#bt-menu')) return menuCelular();
+  if (e.target.closest('nav a[data-r]')) menuCelular(false);
+});
 try { JSON.parse(localStorage.getItem('ac_menu') || '[]').forEach(c => abrirCategoria(c, true)); } catch (e) {}
 const MENU = {grade:'grades', turma:'turmas', plano:'turmas', frequencia:'turmas', avaliacao:'avaliacoes'};
 
@@ -4276,6 +4293,43 @@ async function gerarConteudoPdf(P){
   } catch (e) { janela.close(); toast(erroMsg(e), 'erro'); }
 }
 
+
+/* =========================================================
+   Acessos: e-mails autorizados a entrar no sistema (tabela ac_professor, via funções seguras no banco)
+   ========================================================= */
+async function vAcessos(){
+  const lista = await q(sb.rpc('ac_acessos_listar'));
+  const quando = t => t ? new Date(t).toLocaleString('pt-BR', {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'}) : '—';
+  const estado = a => !a.conta ? '<span class="tag">ainda não criou a conta</span>' : !a.confirmado ? '<span class="tag">e-mail não confirmado</span>' : '<span class="tag ap">conta ativa</span>';
+  C().innerHTML = `<div class="cab"><div><h2>Acessos</h2><p>E-mails autorizados a entrar no Sistema Acadêmico</p></div></div>
+    <div class="card"><div class="card-corpo">
+      <p style="margin:0 0 12px">Quem estiver nesta lista entra com o próprio e-mail e tem <b>acesso total</b>: vê e altera todas as instituições, turmas, notas, frequências e avaliações. Para entrar, a pessoa usa o mesmo e-mail na tela de login.</p>
+      <form id="f-acesso" class="barra" autocomplete="off">
+        <label for="novo-email" style="font-weight:600;font-size:13.5px">Autorizar e-mail</label>
+        <input id="novo-email" type="email" required placeholder="nome@exemplo.com" style="flex:1;min-width:240px">
+        <button class="btn" type="submit">Autorizar</button>
+      </form></div></div>
+    <div class="card"><div class="card-cab"><h3>${lista.length} ${lista.length === 1 ? 'e-mail autorizado' : 'e-mails autorizados'}</h3></div>
+      <div class="rolagem"><table><thead><tr><th>E-mail</th><th>Situação da conta</th><th>Último acesso</th><th></th></tr></thead><tbody>
+      ${lista.map((a, i) => `<tr><td><b>${esc(a.email)}</b>${a.voce ? ' <small class="suave">(você)</small>' : ''}</td><td>${estado(a)}</td><td class="nw">${quando(a.ultimo_acesso)}</td>
+        <td class="acoes">${a.voce ? '' : `<button class="btn sec peq" data-a="rem" data-i="${i}">Remover acesso</button>`}</td></tr>`).join('')}
+      </tbody></table></div></div>`;
+  $('#f-acesso').onsubmit = async e => {
+    e.preventDefault();
+    const email = $('#novo-email').value.trim();
+    if (!email) return;
+    if (!confirm(`Autorizar ${email}?\n\nEssa pessoa terá acesso total ao sistema: todas as instituições, turmas, notas, frequências e avaliações.`)) return;
+    try { await q(sb.rpc('ac_acesso_incluir', {p_email: email})); toast(`${email} autorizado.`); vAcessos(); }
+    catch (err) { toast(erroMsg(err), 'erro'); }
+  };
+  bind(C(), {rem: async i => {
+    const a = lista[i];
+    if (!confirm(`Remover o acesso de ${a.email}?\n\nA pessoa deixa de conseguir ver os dados do sistema. Você pode autorizá-la de novo depois.`)) return;
+    try { await q(sb.rpc('ac_acesso_remover', {p_email: a.email})); toast(`Acesso de ${a.email} removido.`); vAcessos(); }
+    catch (err) { toast(erroMsg(err), 'erro'); }
+  }});
+}
+
 /* =========================================================
    Manual do sistema (tecla F1)
    ========================================================= */
@@ -4407,6 +4461,12 @@ const MANUAL = [
   {id: 'conteudo', titulo: 'Relatórios · Conteúdo Ministrado', rotas: ['conteudo'], html: `
     <p>Em <b>Relatórios → Conteúdo Ministrado</b>, escolha a oferta. O relatório tem o mesmo cabeçalho do Total de Faltas e Notas e lista cada aula do plano, numerada em sequência, com data, horário (início - fim) e o conteúdo ministrado. Dias bloqueados não entram.</p>
     <p>Com <b>Usar o previsto quando o realizado estiver vazio</b> marcado, as aulas ainda sem assunto realizado mostram o assunto previsto; desmarcado, ficam em branco. <b>Gerar PDF</b> cria o relatório em A4 retrato, 35 aulas por página, com assinaturas, data e número da página.</p>`},
+  {id: 'acessos', titulo: 'Acessos (quem pode entrar)', rotas: ['acessos'], html: `
+    <p>Em <b>Estrutura → Acessos</b> ficam os e-mails autorizados a entrar no sistema. Quem está na lista tem <b>acesso total</b> aos dados de todas as instituições.</p>
+    <ul><li><b>Autorizar:</b> digite o e-mail e clique em <b>Autorizar</b>. A pessoa entra pela tela de login com esse e-mail (se ainda não tiver conta, cria uma e confirma o e-mail).</li>
+      <li><b>Situação da conta</b> mostra se a pessoa já criou a conta, se confirmou o e-mail e quando entrou pela última vez.</li>
+      <li><b>Remover acesso</b> tira a pessoa da lista na hora. Você não pode remover o seu próprio acesso, e a lista nunca fica vazia.</li>
+      <li>Não confunda com <b>Professores</b>: aquele cadastro só indica quem leciona cada disciplina e não dá acesso a ninguém.</li></ul>`},
   {id: 'atalhos', titulo: 'Atalhos e dúvidas frequentes', rotas: [], html: `
     <table class="man-tab"><tr><th>Tecla</th><th>Ação</th></tr>
       <tr><td><kbd>F1</kbd></td><td>Abre/fecha este manual, já na seção da tela atual</td></tr>
