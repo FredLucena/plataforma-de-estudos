@@ -179,6 +179,12 @@ td.nw{white-space:nowrap}
 .planilha-tela .pl-topo h1{font-family:Arial,Helvetica,sans-serif;color:#000;font-weight:700}
 .consolidado-tela{background:#fff;color:#000;font:12px/1.25 Arial,Helvetica,sans-serif;border-radius:6px;max-width:900px}
 .consolidado-tela table.consolidado th{text-transform:none;letter-spacing:0;color:#000}
+.niveis-ajuda{margin:0;padding-left:18px;font-size:13.5px}.niveis-ajuda li{margin:2px 0}
+table.acessos select{padding:5px 8px;font-size:13.5px;margin-right:4px}
+table.acessos .tag{white-space:nowrap}
+table.acessos small.doc{display:block;margin-top:2px;font-size:12px}
+table.acessos .aviso-doc{display:block;margin-top:4px;font-size:11.5px;color:#b26b00;white-space:normal;max-width:260px}
+#usuario-nivel{display:block;font-size:11.5px;color:#67e8f9;letter-spacing:.03em;margin-top:2px}
 .planilha-tela .pl-legenda{font-size:11.5px;color:#555;margin:10px 0 0}
 .diario-ident{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 18px}
 .diario-ident small{display:block;font-size:11px;color:var(--suave);text-transform:uppercase;letter-spacing:.3px}.diario-ident b{font-size:14px;color:var(--titulo)}
@@ -656,7 +662,7 @@ function erroMsg(e){
     case '23503': return 'Não é possível concluir: há registros vinculados a este item (ou o item vinculado não existe).';
     case '23514': return /cd_formato/.test(e.message || '') ? 'O código da disciplina deve seguir o formato 0691-80.' : 'Algum valor está fora do permitido.';
     case '22001': return 'Algum texto passou do tamanho máximo permitido.';
-    case '42501': return 'Sem permissão para esta operação.';
+    case '42501': return /gerenciam os acessos/.test(e.message || '') ? e.message : 'O seu nível de acesso não permite esta alteração.';
     case 'P0001': return e.message;
   }
   return e.message || String(e);
@@ -3649,17 +3655,33 @@ function traduzAuth(e){
 const urlRetorno = () => location.origin + location.pathname;
 
 let modoRecuperacao = false, usuarioAtual = null;
+// nível de acesso de quem entrou: ADM (administrador), COO (coordenador), PRO (professor)
+let ACESSO = null;
+const NIVEIS = {ADM: 'Administrador', COO: 'Coordenador', PRO: 'Professor'};
+const NIVEL_DESC = {ADM: 'vê e altera tudo e gerencia os acessos', COO: 'vê e altera tudo da instituição escolhida (ou de todas), sem gerenciar acessos',
+  PRO: 'faz tudo nas disciplinas em que é o professor; cursos, turmas e alunos só para consulta'};
+function aplicarNivel(){
+  const n = ACESSO && ACESSO.nivel;
+  document.documentElement.dataset.nivel = n || '';
+  const a = document.querySelector('nav a[data-r="acessos"]'); if (a) a.hidden = n !== 'ADM';
+  const g = document.querySelector('nav a.ies-gerenciar'); if (g) g.hidden = n === 'PRO';
+  let tag = $('#usuario-nivel');
+  if (!tag) { tag = document.createElement('small'); tag.id = 'usuario-nivel'; $('#usuario-email').after(tag); }
+  tag.textContent = n ? NIVEIS[n] : '';
+}
 async function aplicarSessao(sessao){
   if (modoRecuperacao) return;
   if (!sessao) { usuarioAtual = null; mostrar('#tela-login'); return; }
   if (usuarioAtual === sessao.user.id && !$('#app').hidden) return;   // evita recarregar ao voltar para a aba
   usuarioAtual = sessao.user.id;
-  const {data: ok, error} = await sb.rpc('ac_is_professor');
-  if (error || !ok) {
+  const {data: acesso, error} = await sb.rpc('ac_meu_acesso');
+  ACESSO = !error && acesso && acesso[0] ? acesso[0] : null;
+  if (!ACESSO) {
     $('#negado-email').textContent = sessao.user.email;
     mostrar('#tela-negado'); return;
   }
   $('#usuario-email').textContent = sessao.user.email;
+  aplicarNivel();
   mostrar('#app');
   try { await carregarInstituicoes(); } catch (e) { toast(erroMsg(e), 'erro'); }
   navegar();
@@ -4298,36 +4320,57 @@ async function gerarConteudoPdf(P){
    Acessos: e-mails autorizados a entrar no sistema (tabela ac_professor, via funções seguras no banco)
    ========================================================= */
 async function vAcessos(){
-  const lista = await q(sb.rpc('ac_acessos_listar'));
+  if (!ACESSO || ACESSO.nivel !== 'ADM') { C().innerHTML = `<div class="cab"><div><h2>Acessos</h2><p>Somente administradores gerenciam os acessos.</p></div></div>`; return; }
+  const [lista, ies] = await Promise.all([q(sb.rpc('ac_acessos_listar')), q(sb.from('ac_instituicao').select('id_instituicao,sigla,nome').order('sigla'))]);
   const quando = t => t ? new Date(t).toLocaleString('pt-BR', {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'}) : '—';
   const estado = a => !a.conta ? '<span class="tag">ainda não criou a conta</span>' : !a.confirmado ? '<span class="tag">e-mail não confirmado</span>' : '<span class="tag ap">conta ativa</span>';
-  C().innerHTML = `<div class="cab"><div><h2>Acessos</h2><p>E-mails autorizados a entrar no Sistema Acadêmico</p></div></div>
+  const optNivel = sel => Object.entries(NIVEIS).map(([k, t]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${t}</option>`).join('');
+  const optIes = sel => `<option value="">Todas as instituições</option>` + ies.map(i => `<option value="${i.id_instituicao}" ${String(i.id_instituicao) === String(sel ?? '') ? 'selected' : ''}>${esc(i.sigla || i.nome)}</option>`).join('');
+  C().innerHTML = `<div class="cab"><div><h2>Acessos</h2><p>Quem pode entrar no Sistema Acadêmico e com qual nível de acesso</p></div></div>
     <div class="card"><div class="card-corpo">
-      <p style="margin:0 0 12px">Quem estiver nesta lista entra com o próprio e-mail e tem <b>acesso total</b>: vê e altera todas as instituições, turmas, notas, frequências e avaliações. Para entrar, a pessoa usa o mesmo e-mail na tela de login.</p>
-      <form id="f-acesso" class="barra" autocomplete="off">
-        <label for="novo-email" style="font-weight:600;font-size:13.5px">Autorizar e-mail</label>
-        <input id="novo-email" type="email" required placeholder="nome@exemplo.com" style="flex:1;min-width:240px">
+      <ul class="niveis-ajuda">${Object.entries(NIVEIS).map(([k, t]) => `<li><b>${t}</b>: ${NIVEL_DESC[k]}.</li>`).join('')}</ul>
+      <p class="suave" style="margin:6px 0 12px;font-size:13px">O professor é reconhecido pelo e-mail informado em <b>Estrutura → Professores</b>: ele vê as ofertas em que está como professor responsável.</p>
+      <form id="f-acesso" class="barra acesso-form" autocomplete="off">
+        <input id="novo-email" type="email" required placeholder="E-mail (nome@exemplo.com)" style="flex:1;min-width:220px" aria-label="E-mail">
+        <select id="novo-nivel" aria-label="Nível de acesso">${optNivel('PRO')}</select>
+        <select id="novo-ies" aria-label="Instituição do coordenador" hidden>${optIes(null)}</select>
         <button class="btn" type="submit">Autorizar</button>
       </form></div></div>
     <div class="card"><div class="card-cab"><h3>${lista.length} ${lista.length === 1 ? 'e-mail autorizado' : 'e-mails autorizados'}</h3></div>
-      <div class="rolagem"><table><thead><tr><th>E-mail</th><th>Situação da conta</th><th>Último acesso</th><th></th></tr></thead><tbody>
-      ${lista.map((a, i) => `<tr><td><b>${esc(a.email)}</b>${a.voce ? ' <small class="suave">(você)</small>' : ''}</td><td>${estado(a)}</td><td class="nw">${quando(a.ultimo_acesso)}</td>
+      <div class="rolagem"><table class="acessos"><thead><tr><th>E-mail</th><th>Nível de acesso</th><th>Situação da conta</th><th>Último acesso</th><th></th></tr></thead><tbody>
+      ${lista.map((a, i) => `<tr><td><b>${esc(a.email)}</b>${a.voce ? ' <small class="suave">(você)</small>' : ''}${a.docente ? `<small class="suave doc">Professor: ${esc(a.docente)}</small>` : ''}</td>
+        <td class="nw">${a.voce ? `<b>${NIVEIS[a.nivel]}</b>` : `<select data-a="nivel" data-i="${i}" aria-label="Nível de ${esc(a.email)}">${optNivel(a.nivel)}</select>
+          <select data-a="ies" data-i="${i}" aria-label="Instituição de ${esc(a.email)}" ${a.nivel === 'COO' ? '' : 'hidden'}>${optIes(a.ies)}</select>`}
+          ${a.nivel === 'PRO' && !a.docente ? '<small class="aviso-doc">sem cadastro em Professores: não verá nenhuma disciplina</small>' : ''}</td>
+        <td>${estado(a)}</td><td class="nw">${quando(a.ultimo_acesso)}</td>
         <td class="acoes">${a.voce ? '' : `<button class="btn sec peq" data-a="rem" data-i="${i}">Remover acesso</button>`}</td></tr>`).join('')}
       </tbody></table></div></div>`;
+  $('#novo-nivel').onchange = e => { $('#novo-ies').hidden = e.target.value !== 'COO'; };
   $('#f-acesso').onsubmit = async e => {
     e.preventDefault();
-    const email = $('#novo-email').value.trim();
+    const email = $('#novo-email').value.trim(), nivel = $('#novo-nivel').value, iesSel = nivel === 'COO' ? ($('#novo-ies').value || null) : null;
     if (!email) return;
-    if (!confirm(`Autorizar ${email}?\n\nEssa pessoa terá acesso total ao sistema: todas as instituições, turmas, notas, frequências e avaliações.`)) return;
-    try { await q(sb.rpc('ac_acesso_incluir', {p_email: email})); toast(`${email} autorizado.`); vAcessos(); }
+    const onde = nivel === 'COO' ? ` (${iesSel ? $('#novo-ies').selectedOptions[0].textContent : 'todas as instituições'})` : '';
+    if (!confirm(`Autorizar ${email} como ${NIVEIS[nivel]}${onde}?\n\n${NIVEIS[nivel]}: ${NIVEL_DESC[nivel]}.`)) return;
+    try { await q(sb.rpc('ac_acesso_incluir', {p_email: email, p_nivel: nivel, p_ies: iesSel ? Number(iesSel) : null})); toast(`${email} autorizado como ${NIVEIS[nivel]}.`); vAcessos(); }
     catch (err) { toast(erroMsg(err), 'erro'); }
   };
-  bind(C(), {rem: async i => {
+  const alterar = async (i, nivel, iesSel) => {
     const a = lista[i];
-    if (!confirm(`Remover o acesso de ${a.email}?\n\nA pessoa deixa de conseguir ver os dados do sistema. Você pode autorizá-la de novo depois.`)) return;
-    try { await q(sb.rpc('ac_acesso_remover', {p_email: a.email})); toast(`Acesso de ${a.email} removido.`); vAcessos(); }
-    catch (err) { toast(erroMsg(err), 'erro'); }
-  }});
+    const onde = nivel === 'COO' ? ` (${iesSel ? (ies.find(x => String(x.id_instituicao) === String(iesSel)) || {}).sigla : 'todas as instituições'})` : '';
+    if (!confirm(`Mudar o acesso de ${a.email} para ${NIVEIS[nivel]}${onde}?\n\n${NIVEIS[nivel]}: ${NIVEL_DESC[nivel]}.`)) { vAcessos(); return; }
+    try { await q(sb.rpc('ac_acesso_alterar', {p_email: a.email, p_nivel: nivel, p_ies: iesSel ? Number(iesSel) : null})); toast(`Acesso de ${a.email}: ${NIVEIS[nivel]}${onde}.`); vAcessos(); }
+    catch (err) { toast(erroMsg(err), 'erro'); vAcessos(); }
+  };
+  bind(C(), {
+    nivel: (i, el) => { const iesEl = C().querySelector(`select[data-a="ies"][data-i="${i}"]`); alterar(i, el.value, el.value === 'COO' ? (iesEl.value || null) : null); },
+    ies: (i, el) => alterar(i, 'COO', el.value || null),
+    rem: async i => {
+      const a = lista[i];
+      if (!confirm(`Remover o acesso de ${a.email}?\n\nA pessoa deixa de conseguir ver os dados do sistema. Você pode autorizá-la de novo depois.`)) return;
+      try { await q(sb.rpc('ac_acesso_remover', {p_email: a.email})); toast(`Acesso de ${a.email} removido.`); vAcessos(); }
+      catch (err) { toast(erroMsg(err), 'erro'); }
+    }});
 }
 
 /* =========================================================
@@ -4461,12 +4504,16 @@ const MANUAL = [
   {id: 'conteudo', titulo: 'Relatórios · Conteúdo Ministrado', rotas: ['conteudo'], html: `
     <p>Em <b>Relatórios → Conteúdo Ministrado</b>, escolha a oferta. O relatório tem o mesmo cabeçalho do Total de Faltas e Notas e lista cada aula do plano, numerada em sequência, com data, horário (início - fim) e o conteúdo ministrado. Dias bloqueados não entram.</p>
     <p>Com <b>Usar o previsto quando o realizado estiver vazio</b> marcado, as aulas ainda sem assunto realizado mostram o assunto previsto; desmarcado, ficam em branco. <b>Gerar PDF</b> cria o relatório em A4 retrato, 35 aulas por página, com assinaturas, data e número da página.</p>`},
-  {id: 'acessos', titulo: 'Acessos (quem pode entrar)', rotas: ['acessos'], html: `
-    <p>Em <b>Estrutura → Acessos</b> ficam os e-mails autorizados a entrar no sistema. Quem está na lista tem <b>acesso total</b> aos dados de todas as instituições.</p>
-    <ul><li><b>Autorizar:</b> digite o e-mail e clique em <b>Autorizar</b>. A pessoa entra pela tela de login com esse e-mail (se ainda não tiver conta, cria uma e confirma o e-mail).</li>
-      <li><b>Situação da conta</b> mostra se a pessoa já criou a conta, se confirmou o e-mail e quando entrou pela última vez.</li>
-      <li><b>Remover acesso</b> tira a pessoa da lista na hora. Você não pode remover o seu próprio acesso, e a lista nunca fica vazia.</li>
-      <li>Não confunda com <b>Professores</b>: aquele cadastro só indica quem leciona cada disciplina e não dá acesso a ninguém.</li></ul>`},
+  {id: 'acessos', titulo: 'Acessos e níveis de acesso', rotas: ['acessos'], html: `
+    <p>Em <b>Estrutura → Acessos</b> (só para administradores) ficam os e-mails que podem entrar no sistema, cada um com um nível:</p>
+    <ul><li><b>Administrador</b>: vê e altera tudo, de todas as instituições, e é o único que gerencia esta tela.</li>
+      <li><b>Coordenador</b>: vê e altera tudo de uma instituição (ou de todas, se escolher "Todas as instituições"), mas não gerencia acessos.</li>
+      <li><b>Professor</b>: faz tudo nas disciplinas em que é o professor responsável (plano de aula, frequência, notas, avaliações, correção e relatórios). Cursos, disciplinas, turmas e alunos ficam só para consulta, e ele não matricula nem exclui alunos.</li></ul>
+    <p>O professor é reconhecido pelo <b>e-mail do cadastro em Estrutura → Professores</b>: cadastre-o lá com o mesmo e-mail e escolha-o como professor das ofertas. Sem esse cadastro, a tela Acessos avisa que ele não verá nenhuma disciplina.</p>
+    <ul><li><b>Autorizar:</b> digite o e-mail, escolha o nível (e a instituição, para coordenador) e clique em <b>Autorizar</b>.</li>
+      <li><b>Mudar o nível:</b> escolha outro nível na linha da pessoa e confirme.</li>
+      <li><b>Remover acesso</b> tira a pessoa da lista na hora. Ninguém pode remover nem alterar o próprio acesso.</li>
+      <li>O banco de questões é compartilhado entre todos que têm acesso.</li></ul>`},
   {id: 'atalhos', titulo: 'Atalhos e dúvidas frequentes', rotas: [], html: `
     <table class="man-tab"><tr><th>Tecla</th><th>Ação</th></tr>
       <tr><td><kbd>F1</kbd></td><td>Abre/fecha este manual, já na seção da tela atual</td></tr>
